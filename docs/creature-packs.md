@@ -19,6 +19,8 @@ redistribute.
 
 ## Layout
 
+Example (the names inside the folder are up to the pack; `creature.json` points to them):
+
 ```
 creatures/biscuit/
   creature.json     manifest (below)
@@ -36,7 +38,8 @@ creatures/biscuit/
   "name": "Biscuit",               // the creature's name, used in speech ("I'm {name}") and menus
   "title": "Biscuit (classic)",    // optional menu title for the pack
   "credits": "Who made the art",   // shown in Creature > Credits...
-  "scale": 4,                      // art pixels -> screen pixels at 100% display scaling
+  "scale": 4,                      // art pixels -> screen pixels at 100% display scaling and
+                                   // "Small" size; the Size menu multiplies this (Large = 2x)
   "pixelArt": true,                // nearest-neighbour scaling (false = smooth, for painted art)
   "canvas": { "width": 20, "height": 24 },  // window size in art pixels; frames sit bottom-centre.
                                    // Leave headroom above the sprite for hearts and Zzz.

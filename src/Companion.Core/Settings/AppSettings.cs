@@ -10,6 +10,23 @@ public sealed class AppSettings
 
     /// <summary>Id of the active variant (coat) inside that pack.</summary>
     public string? Variant { get; set; }
+
+    /// <summary>Size multiplier on top of the pack's own scale and the display scaling (1 = pack default).</summary>
+    public double Zoom { get; set; } = DefaultZoom;
+
+    public const double DefaultZoom = 2.0;
+    public const double MinZoom = 0.5;
+    public const double MaxZoom = 6.0;
+
+    /// <summary><see cref="Zoom"/> clamped to a sane range (a hand-edited file may hold anything).</summary>
+    public double EffectiveZoom => double.IsFinite(Zoom) ? Math.Clamp(Zoom, MinZoom, MaxZoom) : DefaultZoom;
+
+    /// <summary>
+    /// Whole-number art-to-screen scale, so pixel art stays crisp:
+    /// pack scale x display scaling x zoom, rounded, at least 1.
+    /// </summary>
+    public int ScaleFor(int packScale, double dpiScale) =>
+        Math.Max(1, (int)Math.Round(packScale * dpiScale * EffectiveZoom, MidpointRounding.AwayFromZero));
 }
 
 /// <summary>Reads and writes <see cref="AppSettings"/> as JSON. A missing or broken file gives defaults.</summary>

@@ -65,7 +65,7 @@ public sealed class PackCatalog
         id is null ? null : Packs.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The requested creature if it exists, else the preferred fallback pack, else the first pack.</summary>
-    public CreatureDefinition? Choose(string? packId, string? variantId, string fallbackPackId)
+    public CreatureDefinition? Choose(string? packId, string? variantId, string? fallbackPackId = null)
     {
         CreaturePack? pack = Pack(packId);
         if (pack is not null) return pack.Variant(variantId) ?? pack.DefaultVariant;

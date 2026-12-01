@@ -17,7 +17,9 @@ Each step is meant to land as one (or a few) commits, with the app working after
   and fallbacks for missing animations (e.g. `happy` -> `sit`).
 - Settings file in `%APPDATA%\DesktopCompanion\settings.json` (active creature and coat).
 - Format documented in `docs/creature-packs.md`.
-- Later: remember toggles and position; real sit/sleep poses for the 8-coat cats.
+- Size menu (Small 1x, Medium 1.5x, Large 2x default, Extra large 3x), saved in settings.
+- Startup picks the saved creature, else the first installed pack.
+- Later: a higher-res original built-in creature; remember toggles and position.
 
 ## 3. Languages
 - `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; UI text in app resources.

@@ -81,8 +81,16 @@ internal sealed class CompanionForm : Form
 
     // ------------------------------------------------------------------ creature
 
-    private int ScaleFor(CreatureDefinition creature) =>
-        Math.Max(1, (int)Math.Round(creature.BaseScale * DeviceDpi / 96.0));
+    /// <summary>Size menu choices: label and zoom factor.</summary>
+    private static readonly (string Label, double Zoom)[] SizeChoices =
+    [
+        ("Small", 1.0),
+        ("Medium", 1.5),
+        ("Large", 2.0),
+        ("Extra large", 3.0),
+    ];
+
+    private int ScaleFor(CreatureDefinition creature) => settings.ScaleFor(creature.BaseScale, DeviceDpi / 96.0);
 
     private CompanionBrain CreateBrain(CreatureDefinition creature, Point position, bool greet)
     {
@@ -99,6 +107,23 @@ internal sealed class CompanionForm : Form
     private void SwitchTo(CreatureDefinition creature)
     {
         if (ReferenceEquals(creature, brain.Creature)) return;
+        settings.Creature = creature.PackId;
+        settings.Variant = creature.VariantId;
+        SaveSettings();
+        Rebuild(creature);
+    }
+
+    private void SetZoom(double zoom)
+    {
+        if (settings.Zoom == zoom) return;
+        settings.Zoom = zoom;
+        SaveSettings();
+        Rebuild(brain.Creature);
+    }
+
+    /// <summary>Starts a fresh brain for <paramref name="creature"/> at the current spot, keeping the toggles.</summary>
+    private void Rebuild(CreatureDefinition creature)
+    {
         Rectangle old = brain.Bounds;
         bool chase = brain.ChaseCursor;
         bool reminders = brain.RemindersEnabled;
@@ -112,9 +137,7 @@ internal sealed class CompanionForm : Form
         brain.SetReminders(reminders, DateTime.Now);
         if (chase) brain.SetChase(true, DateTime.Now);
 
-        settings.Creature = creature.PackId;
-        settings.Variant = creature.VariantId;
-        SaveSettings();
+        balloon.Hide();
         ApplyCreatureToUi();
         PushFrame();
     }
@@ -285,6 +308,7 @@ internal sealed class CompanionForm : Form
         menu.Items.Add(reminders);
 
         menu.Items.Add(BuildCreatureMenu());
+        menu.Items.Add(BuildSizeMenu());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Hide (the tray icon brings me back)", null, (_, _) => ToggleHidden());
         menu.Items.Add(new ToolStripMenuItem($"Goodbye, {name}", null, (_, _) => Quit())
@@ -315,6 +339,19 @@ internal sealed class CompanionForm : Form
         root.DropDownItems.Add(new ToolStripSeparator());
         root.DropDownItems.Add("Credits...", null, (_, _) => ShowCredits());
         root.DropDownItems.Add("Open my creatures folder", null, (_, _) => OpenUserCreaturesFolder());
+        return root;
+    }
+
+    private ToolStripMenuItem BuildSizeMenu()
+    {
+        var root = new ToolStripMenuItem("Size");
+        foreach (var (label, zoom) in SizeChoices)
+        {
+            root.DropDownItems.Add(new ToolStripMenuItem($"{label} ({zoom:0.#}x)", null, (_, _) => SetZoom(zoom))
+            {
+                Checked = Math.Abs(settings.EffectiveZoom - zoom) < 0.01,
+            });
+        }
         return root;
     }
 

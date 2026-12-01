@@ -9,7 +9,7 @@ public class CompanionBrainTests
     private static readonly DateTime Start = new(2026, 12, 1, 10, 0, 0);
 
     private static CompanionBrain NewBrain(Point? start = null, int seed = 42) =>
-        new(TestPacks.Biscuit(), scale: 4, start ?? new Point(800, 100), Start, new Random(seed));
+        new(TestPacks.Testcat(), scale: 4, start ?? new Point(800, 100), Start, new Random(seed));
 
     private static World At(DateTime now, Point? cursor = null) => new(WorkArea, cursor ?? new Point(0, 0), now);
 

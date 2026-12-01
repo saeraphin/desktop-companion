@@ -2,7 +2,8 @@
 
 A retro desktop companion for Windows 11, in the spirit of the Windows 95 desktop pets.
 Meet **Biscuit**, a pixel-art tabby who lives on your taskbar, wanders around, naps, and talks in
-old-school speech balloons.
+old-school speech balloons. Creatures come as packs (art + a little JSON), so you can add your own:
+see [docs/creature-packs.md](docs/creature-packs.md).
 
 ## Run it
 
@@ -28,7 +29,7 @@ The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/
 | Click         | Pet her (purrs, hearts)                             |
 | Drag          | Pick her up; let go and she lands on her feet       |
 | Double-click  | A cat joke                                          |
-| Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, hide, exit |
+| Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, size, hide, exit |
 | Tray icon     | Show/hide or exit                                   |
 | Ctrl+Alt+Shift+Q | Quit from anywhere (handy while developing)      |
 

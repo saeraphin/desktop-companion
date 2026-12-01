@@ -68,7 +68,7 @@ public sealed class PackLoadingTests : IDisposable
     {
         var sheet = AsepriteSheet.Parse(ArraySheet, temp);
         var anims = CreaturePackLoader.BuildAnimations(sheet, new Dictionary<string, string> { ["sit"] = "front" }, "test");
-        var creature = TestPacks.Biscuit();
+        var creature = TestPacks.Testcat();
         var custom = new CreatureDefinition
         {
             PackId = "t", VariantId = "v", Name = "T", Title = "T", VariantName = "V",
@@ -95,12 +95,23 @@ public sealed class PackLoadingTests : IDisposable
         Directory.CreateDirectory(broken);
         File.WriteAllText(Path.Combine(broken, "creature.json"), "{ \"id\": \"broken\" }");
 
-        var catalog = PackCatalog.Scan([TestPacks.BuiltInRoot, user, Path.Combine(temp, "missing")]);
+        var catalog = PackCatalog.Scan([TestPacks.Root, user, Path.Combine(temp, "missing")]);
 
-        Assert.Contains(catalog.Packs, p => p.Id == "biscuit");
+        Assert.Contains(catalog.Packs, p => p.Id == "testcat");
         Assert.DoesNotContain(catalog.Packs, p => p.Id == "broken");
         Assert.Single(catalog.Errors);
-        Assert.Equal("biscuit", catalog.Choose("nope", null, "biscuit")!.PackId);
+        Assert.Equal("testcat", catalog.Choose("nope", null)!.PackId);
+    }
+
+    [Theory]
+    [InlineData(2, 1.0, 2.0, 4)]     // pack scale 2, 100% display, Large
+    [InlineData(2, 1.5, 1.5, 5)]     // 150% display, Medium: 4.5 rounds up to 5
+    [InlineData(4, 1.0, 0.1, 2)]     // zoom below the minimum is clamped to 0.5
+    [InlineData(1, 1.0, double.NaN, 2)] // broken value falls back to the default (2x)
+    public void Scale_combines_pack_display_and_zoom(int packScale, double dpiScale, double zoom, int expected)
+    {
+        var settings = new AppSettings { Zoom = zoom };
+        Assert.Equal(expected, settings.ScaleFor(packScale, dpiScale));
     }
 
     [Fact]
@@ -109,10 +120,11 @@ public sealed class PackLoadingTests : IDisposable
         var store = new SettingsStore(Path.Combine(temp, "sub", "settings.json"));
         Assert.Null(store.Load().Creature);
 
-        store.Save(new AppSettings { Creature = "biscuit", Variant = "orange" });
+        store.Save(new AppSettings { Creature = "testcat", Variant = "plain", Zoom = 1.5 });
         var loaded = store.Load();
-        Assert.Equal("biscuit", loaded.Creature);
-        Assert.Equal("orange", loaded.Variant);
+        Assert.Equal("testcat", loaded.Creature);
+        Assert.Equal("plain", loaded.Variant);
+        Assert.Equal(1.5, loaded.Zoom);
 
         File.WriteAllText(store.Path, "{ not json");
         Assert.Null(store.Load().Creature);

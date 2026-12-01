@@ -5,9 +5,6 @@ namespace Companion.App;
 
 internal static class Program
 {
-    /// <summary>Used when no creature is saved in settings or the saved one is gone.</summary>
-    public const string DefaultPackId = "biscuit";
-
     [STAThread]
     private static void Main()
     {
@@ -25,15 +22,19 @@ internal static class Program
         var store = new SettingsStore(paths.SettingsFile);
         AppSettings settings = store.Load();
 
-        var creature = catalog.Choose(settings.Creature, settings.Variant, DefaultPackId);
+        // The saved creature if it's still installed, otherwise the first pack found.
+        var creature = catalog.Choose(settings.Creature, settings.Variant);
         if (creature is null)
         {
-            string details = string.Join(Environment.NewLine, catalog.Errors);
+            string nl = Environment.NewLine;
+            string details = string.Join(nl, catalog.Errors);
             MessageBox.Show(
-                "No creature packs could be loaded. Looked in:" + Environment.NewLine +
-                string.Join(Environment.NewLine, catalog.SearchedFolders) +
-                (details.Length > 0 ? Environment.NewLine + Environment.NewLine + details : ""),
-                "Desktop Companion", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "No creature packs found, so there's nobody to put on your desktop." + nl + nl +
+                "Add a pack folder (with a creature.json) to one of:" + nl +
+                string.Join(nl, catalog.SearchedFolders) + nl + nl +
+                "See docs/creature-packs.md for the format." +
+                (details.Length > 0 ? nl + nl + "Packs that failed to load:" + nl + details : ""),
+                "Desktop Companion", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 

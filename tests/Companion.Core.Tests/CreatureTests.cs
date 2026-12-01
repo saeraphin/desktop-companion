@@ -3,10 +3,10 @@ using Companion.Core.Creatures;
 
 namespace Companion.Core.Tests;
 
-/// <summary>Checks the built-in Biscuit pack is complete.</summary>
+/// <summary>Checks a complete pack loads with everything the behaviour needs.</summary>
 public class CreatureTests
 {
-    private static readonly CreatureDefinition Creature = TestPacks.Biscuit();
+    private static readonly CreatureDefinition Creature = TestPacks.Testcat();
 
     [Theory]
     [InlineData(AnimationNames.Sit)]

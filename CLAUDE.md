@@ -1,4 +1,4 @@
-r# CLAUDE.md
+# CLAUDE.md
 
 Guidance for Claude (and humans) working in this repository.
 
@@ -31,8 +31,10 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
 - `src/Companion.App` - Windows host: `CompanionForm` (input -> brain, brain -> window position
   and drawing), `SpeechBalloon`, `SpriteRenderer`, `Native` (Win32 interop), tray and menus.
   Keep this layer thin: if it makes a decision, it probably belongs in Core.
-- `tests/Companion.Core.Tests` - xUnit tests for Core; they load the real packs from `/creatures`.
+- `tests/Companion.Core.Tests` - xUnit tests for Core. They use a placeholder pack in
+  `TestData/creatures/testcat` (complete: every animation, effect and line key).
 - `creatures/` - built-in creature packs (format: `docs/creature-packs.md`), copied next to the exe.
+  Holds the classic `biscuit` pack (original art). Only art that may be redistributed goes here.
 - `local-creatures/` - git-ignored private packs (art without a redistribution license). Copied
   for local runs, excluded from publish. **Never commit it or move its art into `creatures/`.**
 - `legacy/` - the original single-file PowerShell prototype. Reference only; don't extend it.
@@ -42,6 +44,8 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
 - Package versions live in `Directory.Packages.props` (central package management).
 - Coordinates: the brain works in **screen pixels**; sprites/particles in **art pixels**;
   `Scale` converts. The canvas is bottom-aligned (feet on the ground) and centred horizontally.
+- Display size: `AppSettings.ScaleFor` = pack `scale` x display scaling x Size-menu zoom, rounded
+  to a whole number so pixel art stays crisp.
 - Simulation runs at `CompanionBrain.TicksPerSecond` (20). Express durations in ticks or `TimeSpan`.
 - Behaviours reference animations by `AnimationNames` and speech by `LineKeys`, never by literal
   strings, so creature packs and translations can be validated.

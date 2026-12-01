@@ -19,7 +19,7 @@ public sealed class CreatureDefinition
     /// <summary>The creature's own name, used in speech ("I'm {name}") and menus.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Pack title for menus, e.g. "Biscuit (classic)".</summary>
+    /// <summary>Pack title for menus, e.g. "Biscuit (8 coats)".</summary>
     public required string Title { get; init; }
 
     public required string VariantName { get; init; }

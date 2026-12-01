@@ -1,0 +1,93 @@
+{
+  "greeting.night": [
+    "It's very late... shouldn't we both be asleep?"
+  ],
+  "greeting.morning": [
+    "Good morning! I'm {name}."
+  ],
+  "greeting.afternoon": [
+    "Good afternoon! I'm {name}."
+  ],
+  "greeting.evening": [
+    "Good evening! I'm {name}."
+  ],
+  "help": [
+    "Click to pet me, drag me around, double-click for a joke, right-click for more."
+  ],
+  "pet": [
+    "Purrrrrr...",
+    "Mrrp!",
+    "*headbutts your cursor*",
+    "More chin scratches, please.",
+    "Okay, that's enough. ...Fine, five more minutes.",
+    "You have excellent petting technique."
+  ],
+  "woken": [
+    "Mrrow? I was dreaming about mice.",
+    "Five more minutes...",
+    "*yawns* What year is it? 1995?",
+    "I wasn't asleep. I was resting my eyes."
+  ],
+  "food": [
+    "Nom nom nom!",
+    "Is this... salmon? You're my favourite human.",
+    "Crunch crunch. Acceptable.",
+    "Thank you! I'll allow you to keep using the computer."
+  ],
+  "drag": [
+    "Wheee!",
+    "Hey! Put me down!",
+    "Mrrrow!",
+    "I can see my house from here!"
+  ],
+  "land": [
+    "Landed on my feet. As always.",
+    "Ta-da!",
+    "Nailed it."
+  ],
+  "jokes": [
+    "Why did the cat sit on the computer? To keep an eye on the mouse!",
+    "What's a cat's favourite colour? Purr-ple.",
+    "How many cats does it take to change a light bulb? None. Cats don't do things on command.",
+    "What do you call a pile of kittens? A meowntain.",
+    "Why are cats good at video games? They have nine lives.",
+    "What's a cat's favourite button on the remote? Paws.",
+    "What do cats eat for breakfast? Mice Krispies.",
+    "Why don't cats play poker in the jungle? Too many cheetahs."
+  ],
+  "chat": [
+    "It looks like you're working hard. Would you like a cat nap instead?",
+    "Fun fact: cats sleep 12 to 16 hours a day. I'm behind schedule.",
+    "Did you save your work? Ctrl+S is cheaper than tears.",
+    "Tip: Win+V opens your clipboard history.",
+    "Tip: Win+Shift+S takes a screenshot of part of the screen.",
+    "Tip: Win+D shows the desktop. Then you can admire me properly.",
+    "Tip: Ctrl+Shift+T brings back the browser tab you just closed.",
+    "Tip: Win+L locks your PC when you walk away. I'll guard it.",
+    "Remember 56k modems? I still hear them in my dreams.",
+    "I'm not lazy. I'm in energy-saving mode.",
+    "Is that your cursor? It looks very... chaseable.",
+    "I knocked a pixel off your desktop. It was in my way.",
+    "Look at something far away for 20 seconds. Your eyes will thank you.",
+    "Have you tried turning it off and on again?",
+    "Meow. That's all. Carry on."
+  ],
+  "reminders": [
+    "It's been an hour! Stand up and stretch, like me.",
+    "Water break! Drink a glass, I'll guard the keyboard.",
+    "Rest your eyes: look out of the window for a little while.",
+    "Roll your shoulders. Wiggle your toes. Cats know best."
+  ],
+  "hungry": [
+    "My bowl is empty... (right-click me and pick 'Give a treat')"
+  ],
+  "chase": [
+    "Ooh, a mouse! I'm on it."
+  ],
+  "back": [
+    "I'm back!"
+  ],
+  "goodbye": [
+    "See you later! *purr*"
+  ]
+}

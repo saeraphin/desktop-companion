@@ -14,7 +14,8 @@ TestResults/
 *.user
 *.suo
 
-# Private creature packs (art you may not redistribute)
+# Private creature packs: art without a license to redistribute (e.g. downloaded sprites).
+# Never commit these; they are also excluded from dotnet publish.
 local-creatures/
 
 # Release artefacts

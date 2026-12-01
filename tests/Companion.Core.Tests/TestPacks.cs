@@ -5,9 +5,11 @@ namespace Companion.Core.Tests;
 
 internal static class TestPacks
 {
-    public static string BuiltInRoot => Path.Combine(AppContext.BaseDirectory, "creatures");
+    /// <summary>Folder holding the test-only packs (copied from TestData/creatures).</summary>
+    public static string Root => Path.Combine(AppContext.BaseDirectory, "TestData", "creatures");
 
-    public static CreaturePack BiscuitPack() => CreaturePackLoader.Load(Path.Combine(BuiltInRoot, "biscuit"));
+    public static CreaturePack TestcatPack() => CreaturePackLoader.Load(Path.Combine(Root, "testcat"));
 
-    public static CreatureDefinition Biscuit() => BiscuitPack().DefaultVariant;
+    /// <summary>A complete but placeholder creature: every animation, effect and line key.</summary>
+    public static CreatureDefinition Testcat() => TestcatPack().DefaultVariant;
 }

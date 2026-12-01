@@ -1,0 +1,40 @@
+{
+  "id": "testcat",
+  "name": "Testcat",
+  "title": "Test cat",
+  "credits": "Placeholder shapes for unit tests only.",
+  "scale": 4,
+  "pixelArt": true,
+  "canvas": {
+    "width": 20,
+    "height": 24
+  },
+  "facing": "right",
+  "walkSpeed": 0.5,
+  "gravity": 0.5,
+  "lines": "lines.en.json",
+  "effects": {
+    "sheet": "effects.json",
+    "hearts": {
+      "minX": 3,
+      "maxX": 11,
+      "y": 5
+    },
+    "zzz": {
+      "x": 13,
+      "y": 11
+    }
+  },
+  "animations": {
+    "fall": "walk:1",
+    "happy": "sit"
+  },
+  "defaultVariant": "plain",
+  "variants": [
+    {
+      "id": "plain",
+      "name": "Plain",
+      "sheet": "sheet.json"
+    }
+  ]
+}
