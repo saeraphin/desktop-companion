@@ -71,12 +71,12 @@ public class CompanionBrainTests
         var brain = NewBrain();
         var now = Run(brain, 200, Start);
 
-        brain.BeginDrag(new Point(brain.Position.X + 10, brain.Position.Y + 10));
-        brain.DragTo(new Point(400, 300));
+        brain.BeginDrag(new Point(brain.Position.X + 10, brain.Position.Y + 10), now);
+        brain.DragTo(new Point(400, 300), now.AddSeconds(1));
         Assert.Equal(CompanionState.Drag, brain.State);
         Assert.Equal(new Point(390, 290), brain.Position);
 
-        brain.EndDrag(now);
+        brain.EndDrag(now.AddSeconds(2)); // held still before letting go: a plain drop
         Assert.Equal(CompanionState.Fall, brain.State);
 
         Run(brain, 200, now);

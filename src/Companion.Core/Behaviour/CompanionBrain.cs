@@ -25,7 +25,16 @@ public sealed class CompanionBrain
     private int stateLength;
     private int animTick;
     private int blinkTicks;
+    // Flight: exact position and velocity in screen pixels (per tick) while airborne.
+    private float flyX;
+    private float flyY;
+    private float velocityX;
     private float velocityY;
+    private bool thrown;
+    private readonly Queue<(DateTime Time, Point Cursor)> dragSamples = new();
+
+    /// <summary>The platform being stood on, or null for the floor.</summary>
+    private Rectangle? standingOn;
     private bool greeted;
     private Point dragOffset;
     private bool reminders = true;
@@ -58,6 +67,8 @@ public sealed class CompanionBrain
         this.random = random ?? new Random();
         Size = new Size(creature.Canvas.Width * scale, creature.Canvas.Height * scale);
         Position = start;
+        flyX = start.X;
+        flyY = start.Y;
         greeted = !greet;
         var (fall, flip) = creature.Resolve(AnimationNames.Fall, facingLeft: false);
         Frame = fall.FrameAt(0);
@@ -120,8 +131,10 @@ public sealed class CompanionBrain
         animTick++;
         bool moving = State is CompanionState.Walk or CompanionState.Curious;
         animMs += CompanionBrain.MsPerTick * (moving && running ? activity.RunAnimationSpeed : 1.0);
-        int ground = world.WorkArea.Bottom - Size.Height;
         bool cursorInteresting = WatchCursor(world);
+        bool grounded = State is not (CompanionState.Fall or CompanionState.Drag);
+        if (grounded && !HasSupport(world)) StartFalling(FacingLeft ? -Speed : Speed, 0);
+        int ground = GroundY(world);
 
         switch (State)
         {
@@ -129,7 +142,7 @@ public sealed class CompanionBrain
                 Show(AnimationNames.Drag);
                 break;
             case CompanionState.Fall:
-                TickFall(world, ground);
+                TickAirborne(world);
                 break;
             case CompanionState.Walk:
                 if (!TryGetCurious(cursorInteresting, world.Now)) TickWalk(world, ground);
@@ -139,6 +152,9 @@ public sealed class CompanionBrain
                 break;
             case CompanionState.Curious:
                 TickCurious(world, ground);
+                break;
+            case CompanionState.Land:
+                TickLanding(world, ground);
                 break;
             case CompanionState.Sleep:
                 SetY(ground);
@@ -157,22 +173,119 @@ public sealed class CompanionBrain
         TickTimers(world.Now);
     }
 
-    private void TickFall(World world, int ground)
+    // ------------------------------------------------------------------ physics
+
+    /// <summary>Top-left Y when standing on the current surface (platform or floor).</summary>
+    private int GroundY(World world) =>
+        (standingOn is Rectangle p ? p.Top : world.WorkArea.Bottom) - Size.Height;
+
+    /// <summary>False when the platform underfoot has gone, or the companion walked off its edge.</summary>
+    private bool HasSupport(World world)
+    {
+        if (standingOn is not Rectangle p) return true;
+        if (!world.Surfaces.Contains(p)) return false;
+        int centre = Position.X + Size.Width / 2;
+        return centre >= p.Left && centre <= p.Right;
+    }
+
+    private void StartFalling(float vx, float vy)
+    {
+        State = CompanionState.Fall;
+        stateTicks = 0;
+        running = false;
+        standingOn = null;
+        flyX = Position.X;
+        flyY = Position.Y;
+        velocityX = vx;
+        velocityY = vy;
+    }
+
+    private void TickAirborne(World world)
     {
         Show(AnimationNames.Fall);
-        velocityY += Creature.Gravity * Scale;
-        int y = Math.Min(ground, Position.Y + (int)velocityY);
-        SetY(y);
-        if (y < ground) return;
+        Rectangle arena = world.Bounds;
 
+        float previousFeet = flyY + Size.Height;
+        velocityY += Creature.Gravity * Scale;
+        velocityX *= Physics.AirDrag;
+        flyX += velocityX;
+        flyY += velocityY;
+
+        // Side walls and ceiling.
+        if (flyX < arena.Left) { flyX = arena.Left; velocityX = -velocityX * Physics.WallBounce; }
+        if (flyX > arena.Right - Size.Width) { flyX = arena.Right - Size.Width; velocityX = -velocityX * Physics.WallBounce; }
+        if (flyY < arena.Top) { flyY = arena.Top; if (velocityY < 0) velocityY = -velocityY * Physics.WallBounce; }
+        if (Math.Abs(velocityX) > 0.5f) FacingLeft = velocityX < 0;
+
+        // Floor or platform: feet first, no bounce.
+        var landing = velocityY > 0 ? FindLanding(world, previousFeet, flyY + Size.Height) : null;
+        if (landing is { } hit)
+        {
+            flyY = hit.Top - Size.Height;
+            Position = new Point((int)MathF.Round(flyX), (int)MathF.Round(flyY));
+            Land(world, hit.Surface);
+            return;
+        }
+        Position = new Point((int)MathF.Round(flyX), (int)MathF.Round(flyY));
+    }
+
+    private void TickLanding(World world, int ground)
+    {
+        SetY(ground);
+        Show(AnimationNames.Land);
+        if (Math.Abs(velocityX) >= 0.5f)
+        {
+            int x = Math.Clamp(Position.X + (int)MathF.Round(velocityX), world.WorkArea.Left, world.WorkArea.Right - Size.Width);
+            Position = new Point(x, Position.Y);
+            velocityX *= Physics.SkidFriction;
+        }
+        if (stateTicks > stateLength && Math.Abs(velocityX) < Scale)
+        {
+            velocityX = 0;
+            GoSit();
+        }
+    }
+
+    /// <summary>The first surface the feet crossed between two ticks: a platform top, or the floor.</summary>
+    private (int Top, Rectangle? Surface)? FindLanding(World world, float previousFeet, float feet)
+    {
+        int centre = (int)(flyX + Size.Width / 2f);
+        (int Top, Rectangle? Surface)? best = null;
+        foreach (Rectangle p in world.Surfaces)
+        {
+            bool crossed = previousFeet <= p.Top + 1 && feet >= p.Top;
+            if (crossed && centre >= p.Left && centre <= p.Right && (best is null || p.Top < best.Value.Top))
+                best = (p.Top, p);
+        }
+        if (best is not null) return best;
+        int floor = world.WorkArea.Bottom;
+        return feet >= floor ? (floor, null) : null;
+    }
+
+    private void Land(World world, Rectangle? surface)
+    {
+        standingOn = surface;
+        float impact = velocityY / Scale; // art pixels per tick
         velocityY = 0;
-        GoSit();
+        bool wasThrown = thrown;
+        thrown = false;
+        if (impact > Physics.SoftLandingSpeed || Math.Abs(velocityX) > Scale)
+        {
+            // Absorb it: crouch (longer for harder landings) and skid out the sideways speed.
+            int crouch = Math.Clamp((int)(impact * Physics.CrouchTicksPerSpeed), Physics.MinCrouchTicks, Physics.MaxCrouchTicks);
+            SetState(CompanionState.Land, crouch);
+        }
+        else
+        {
+            velocityX = 0;
+            GoSit();
+        }
         if (!greeted)
         {
             greeted = true;
             Say(Greeting(world.Now) + "\n" + Line(LineKeys.Help), 9);
         }
-        else if (random.Next(3) == 0)
+        else if (random.Next(wasThrown ? 2 : 3) == 0)
         {
             Say(Line(LineKeys.Land), 2.5);
         }
@@ -367,29 +480,56 @@ public sealed class CompanionBrain
     }
 
     /// <summary>Starts a drag. <paramref name="cursor"/> is where the mouse button went down.</summary>
-    public void BeginDrag(Point cursor)
+    public void BeginDrag(Point cursor, DateTime now)
     {
         State = CompanionState.Drag;
         stateTicks = 0;
         running = false;
+        standingOn = null;
         dragOffset = new Point(cursor.X - Position.X, cursor.Y - Position.Y);
+        dragSamples.Clear();
+        dragSamples.Enqueue((now, cursor));
         particles.Clear();
         if (random.Next(2) == 0) Say(Line(LineKeys.Drag), 2);
     }
 
-    public void DragTo(Point cursor)
+    /// <param name="cursor">Current mouse position.</param>
+    /// <param name="now">When the mouse was there; precise timestamps make throws feel right.</param>
+    public void DragTo(Point cursor, DateTime now)
     {
         if (State != CompanionState.Drag) return;
         Position = new Point(cursor.X - dragOffset.X, cursor.Y - dragOffset.Y);
+        dragSamples.Enqueue((now, cursor));
+        while (dragSamples.Count > 2 && now - dragSamples.Peek().Time > Physics.ThrowWindow * 3) dragSamples.Dequeue();
     }
 
+    /// <summary>Lets go: the companion flies off with the speed of the last bit of dragging.</summary>
     public void EndDrag(DateTime now)
     {
         if (State != CompanionState.Drag) return;
         lastInteraction = now;
-        State = CompanionState.Fall;
-        stateTicks = 0;
-        velocityY = 0;
+        var (vx, vy) = ThrowVelocity(now);
+        StartFalling(vx, vy);
+        float speed = MathF.Sqrt(vx * vx + vy * vy);
+        thrown = speed > Physics.ThrowSpeech * Scale;
+        if (thrown && random.Next(2) == 0) Say(Line(LineKeys.Thrown), 2);
+    }
+
+    /// <summary>Velocity in pixels per tick from drag samples in the last <see cref="Physics.ThrowWindow"/>.</summary>
+    private (float X, float Y) ThrowVelocity(DateTime now)
+    {
+        var recent = dragSamples.Where(s => now - s.Time <= Physics.ThrowWindow).ToList();
+        if (recent.Count < 2) return (0, 0);
+        var (t0, p0) = recent[0];
+        var (t1, p1) = recent[^1];
+        double ms = (t1 - t0).TotalMilliseconds;
+        if (ms < 1) return (0, 0);
+        float vx = (float)((p1.X - p0.X) / ms * MsPerTick);
+        float vy = (float)((p1.Y - p0.Y) / ms * MsPerTick);
+        float max = Physics.MaxThrowWidthsPerTick * Size.Width;
+        float speed = MathF.Sqrt(vx * vx + vy * vy);
+        if (speed > max) { vx *= max / speed; vy *= max / speed; }
+        return (vx, vy);
     }
 
     /// <summary>Drops the companion in from the top of <paramref name="workArea"/>, e.g. when shown from the tray.</summary>
@@ -397,9 +537,7 @@ public sealed class CompanionBrain
     {
         int x = Math.Clamp(Position.X, workArea.Left, workArea.Right - Size.Width);
         Position = new Point(x, workArea.Top + 20);
-        State = CompanionState.Fall;
-        stateTicks = 0;
-        velocityY = 0;
+        StartFalling(0, 0);
         Say(Line(LineKeys.Back), 2.5);
     }
 

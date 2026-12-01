@@ -48,6 +48,11 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
   to a whole number so pixel art stays crisp.
 - Liveliness numbers (sit/walk durations, run/turn/curiosity chances, nap timing) live in
   `ActivityProfile`, one per Activity level; tune there rather than in `CompanionBrain`.
+- Flight and landing tuning (drag, throw cap, crouch length, skid friction) is in `Physics`.
+  Cats land feet first and never bounce off the floor; gravity and walk speed come from
+  the pack. Throw velocity needs precise timestamps: pass the real event time to `DragTo`/`EndDrag`.
+- `World.Platforms` are surfaces the companion can stand on (top edge counts); `World.Arena` bounds
+  flight (walls, ceiling). Keep them in screen pixels.
 - Simulation runs at `CompanionBrain.TicksPerSecond` (20). Express durations in ticks or `TimeSpan`.
 - Behaviours reference animations by `AnimationNames` and speech by `LineKeys`, never by literal
   strings, so creature packs and translations can be validated.

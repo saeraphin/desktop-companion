@@ -15,6 +15,7 @@ public static class AnimationNames
     public const string Sleep = "sleep";
     public const string Fall = "fall";
     public const string Drag = "drag";
+    public const string Land = "land";
 
     public const string LeftSuffix = "-left";
     public const string RightSuffix = "-right";
@@ -31,5 +32,6 @@ public static class AnimationNames
         [Drag] = Sit,
         [Fall] = Walk,
         [Run] = Walk,
+        [Land] = Sit,
     };
 }

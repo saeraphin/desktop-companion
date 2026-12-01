@@ -36,10 +36,17 @@ Each step is meant to land as one (or a few) commits, with the app working after
 - Tests check every shipped translation has every English key and the same `{placeholders}`.
 - Later: Italian; per-language font if a script needs it.
 
-## 4. Physics
-- Fixed-timestep velocity, gravity, friction, a little bounce.
-- Throwing: release velocity from the last few drag samples.
-- Collision with "surfaces" (screen edges and the work area for now; windows in step 5).
+## 4. Physics  ✅
+- Flight with gravity (from the pack), air drag, and walls/ceiling pushing it back (`Physics`
+  holds the tuning).
+- Cat-like landings: no bounce; a hard landing gets a short crouch (optional `land` animation,
+  else `sit`), longer for harder falls, and sideways speed becomes a skid that slows to a stop.
+- Throwing: release velocity from the last 100 ms of drag samples, capped; holding still before
+  letting go is a plain drop. "thrown" speech lines.
+- Arena = the whole virtual screen, so throws can cross monitors; the floor is the current
+  monitor's taskbar edge.
+- Platforms in Core (`World.Platforms`): land on their top edge, stand and walk on them, fall when
+  walking off the edge or when the platform disappears. Not fed by the app yet: step 5.
 
 ## 5. Windows as terrain
 - Enumerate top-level windows (`EnumWindows`), real bounds via `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`,

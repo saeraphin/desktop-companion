@@ -35,6 +35,7 @@ internal sealed class CompanionForm : Form
     private bool dragging;
     private bool quitting;
     private Point downPos;
+    private DateTime downTime;
     private int tickCount;
 
     public CompanionForm(PackCatalog catalog, SettingsStore settingsStore, AppSettings settings, CreatureDefinition creature, AppPaths paths)
@@ -237,7 +238,8 @@ internal sealed class CompanionForm : Form
 
         Rectangle bounds = brain.Bounds;
         Point centre = new(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
-        var world = new World(Screen.FromPoint(centre).WorkingArea, Cursor.Position, DateTime.Now);
+        // Arena = the whole virtual screen, so a throw can cross monitors. No platforms yet (roadmap step 5).
+        var world = new World(Screen.FromPoint(centre).WorkingArea, Cursor.Position, DateTime.Now, SystemInformation.VirtualScreen);
         brain.Tick(world);
 
         PushFrame();
@@ -265,6 +267,7 @@ internal sealed class CompanionForm : Form
         mouseDown = true;
         dragging = false;
         downPos = Cursor.Position;
+        downTime = DateTime.Now;
     }
 
     private void OnMouseMove(object? sender, MouseEventArgs e)
@@ -274,11 +277,11 @@ internal sealed class CompanionForm : Form
         if (!dragging && (Math.Abs(c.X - downPos.X) > DragThreshold || Math.Abs(c.Y - downPos.Y) > DragThreshold))
         {
             dragging = true;
-            brain.BeginDrag(downPos);
+            brain.BeginDrag(downPos, downTime);
         }
         if (dragging)
         {
-            brain.DragTo(c);
+            brain.DragTo(c, DateTime.Now);
             PushFrame();
         }
     }

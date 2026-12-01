@@ -27,7 +27,7 @@ The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/
 | Action        | What happens                                        |
 |---------------|-----------------------------------------------------|
 | Click         | Pet her (purrs, hearts)                             |
-| Drag          | Pick her up; let go and she lands on her feet       |
+| Drag          | Pick her up; flick and let go to throw her (she lands on her feet, crouches and skids to a stop) |
 | Double-click  | A cat joke                                          |
 | Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, size, activity, language, hide, exit |
 | Tray icon     | Show/hide or exit                                   |

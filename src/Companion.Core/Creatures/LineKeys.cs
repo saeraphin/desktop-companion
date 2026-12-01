@@ -13,6 +13,7 @@ public static class LineKeys
     public const string Food = "food";
     public const string Drag = "drag";
     public const string Land = "land";
+    public const string Thrown = "thrown";
     public const string Jokes = "jokes";
     public const string Chat = "chat";
     public const string Reminders = "reminders";

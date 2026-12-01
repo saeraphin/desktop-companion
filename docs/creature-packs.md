@@ -84,6 +84,7 @@ Behaviours ask for these names. Name your tags this way, or map them in `"animat
 | `sleep` | napping                | `sit`            |
 | `fall`  | falling                | `walk`           |
 | `drag`  | being carried          | `sit`            |
+| `land`  | crouching after a hard landing | `sit`    |
 
 **Directions:** `walk-left` / `walk-right` (any name plus `-left`/`-right`) are used when
 present. Otherwise the plain animation is mirrored according to `"facing"`, and a pack with only
