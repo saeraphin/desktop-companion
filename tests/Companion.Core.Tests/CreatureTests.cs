@@ -13,6 +13,7 @@ public class CreatureTests
     [InlineData(AnimationNames.Blink)]
     [InlineData(AnimationNames.Happy)]
     [InlineData(AnimationNames.Walk)]
+    [InlineData(AnimationNames.Run)]
     [InlineData(AnimationNames.Sleep)]
     [InlineData(AnimationNames.Fall)]
     [InlineData(AnimationNames.Drag)]

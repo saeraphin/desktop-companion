@@ -18,6 +18,7 @@ public static class LineKeys
     public const string Reminders = "reminders";
     public const string Hungry = "hungry";
     public const string Chase = "chase";
+    public const string Curious = "curious";
     public const string Back = "back";
     public const string Goodbye = "goodbye";
 }

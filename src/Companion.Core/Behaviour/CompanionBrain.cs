@@ -15,7 +15,6 @@ public sealed class CompanionBrain
     public const int TicksPerSecond = 20;
     public const int MsPerTick = 1000 / TicksPerSecond;
 
-    private static readonly TimeSpan IdleBeforeSleep = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan ReminderInterval = TimeSpan.FromMinutes(60);
     private static readonly TimeSpan HungryAfter = TimeSpan.FromHours(3);
 
@@ -30,6 +29,13 @@ public sealed class CompanionBrain
     private bool greeted;
     private Point dragOffset;
     private bool reminders = true;
+    private ActivityProfile activity = ActivityProfile.For(ActivityLevel.Normal);
+    private bool running;
+    private double animMs;
+    private Point lastCursor;
+    private bool cursorSeen;
+    private int cursorNearTicks;
+    private DateTime nextCuriosity;
 
     private DateTime lastInteraction;
     private DateTime lastFed;
@@ -82,7 +88,16 @@ public sealed class CompanionBrain
 
     public bool RemindersEnabled => reminders;
 
-    private int Speed => Math.Max(1, (int)(Creature.WalkSpeed * Scale));
+    public ActivityLevel Activity => activity.Level;
+
+    /// <summary>True while running (a fast walk, or rushing over to the cursor).</summary>
+    public bool Running => running;
+
+    public void SetActivity(ActivityLevel level) => activity = ActivityProfile.For(level);
+
+    private int WalkSpeed => Math.Max(1, (int)(Creature.WalkSpeed * Scale));
+
+    private int Speed => running ? Math.Max(WalkSpeed + 1, (int)(WalkSpeed * activity.RunSpeed)) : WalkSpeed;
 
     // ------------------------------------------------------------------ simulation
 
@@ -90,7 +105,10 @@ public sealed class CompanionBrain
     {
         stateTicks++;
         animTick++;
+        bool moving = State is CompanionState.Walk or CompanionState.Curious;
+        animMs += CompanionBrain.MsPerTick * (moving && running ? activity.RunAnimationSpeed : 1.0);
         int ground = world.WorkArea.Bottom - Size.Height;
+        bool cursorInteresting = WatchCursor(world);
 
         switch (State)
         {
@@ -101,10 +119,13 @@ public sealed class CompanionBrain
                 TickFall(world, ground);
                 break;
             case CompanionState.Walk:
-                TickWalk(world, ground);
+                if (!TryGetCurious(cursorInteresting, world.Now)) TickWalk(world, ground);
                 break;
             case CompanionState.Sit:
-                TickSit(world, ground);
+                if (!TryGetCurious(cursorInteresting, world.Now)) TickSit(world, ground);
+                break;
+            case CompanionState.Curious:
+                TickCurious(world, ground);
                 break;
             case CompanionState.Sleep:
                 SetY(ground);
@@ -147,6 +168,7 @@ public sealed class CompanionBrain
     private void TickWalk(World world, int ground)
     {
         SetY(ground);
+        if (!ChaseCursor && random.NextDouble() < activity.TurnChance) FacingLeft = !FacingLeft;
         if (ChaseCursor)
         {
             int target = world.Cursor.X - Size.Width / 2;
@@ -163,8 +185,59 @@ public sealed class CompanionBrain
         if (x > world.WorkArea.Right - Size.Width) { x = world.WorkArea.Right - Size.Width; FacingLeft = true; }
         Position = new Point(x, Position.Y);
 
-        Show(AnimationNames.Walk);
+        Show(running ? AnimationNames.Run : AnimationNames.Walk);
         if (!ChaseCursor && stateTicks > stateLength) GoSit();
+    }
+
+    private void TickCurious(World world, int ground)
+    {
+        SetY(ground);
+        int target = world.Cursor.X - Size.Width / 2;
+        if (Math.Abs(target - Position.X) <= Speed * 3)
+        {
+            // Reached it. Cats being cats, lose interest immediately.
+            GoSit();
+            if (random.NextDouble() < 0.4) Say(Line(LineKeys.Curious), 2.5);
+            return;
+        }
+        FacingLeft = target < Position.X;
+        int x = Math.Clamp(Position.X + (FacingLeft ? -Speed : Speed), world.WorkArea.Left, world.WorkArea.Right - Size.Width);
+        Position = new Point(x, Position.Y);
+        Show(AnimationNames.Run);
+        if (stateTicks > stateLength) GoSit(); // got bored on the way
+    }
+
+    /// <summary>
+    /// Tracks the cursor and reports whether it just did something a cat would notice:
+    /// a quick movement nearby, or lingering close by for a couple of seconds.
+    /// </summary>
+    private bool WatchCursor(World world)
+    {
+        Point c = world.Cursor;
+        int dx = c.X - lastCursor.X, dy = c.Y - lastCursor.Y;
+        double moved = cursorSeen ? Math.Sqrt(dx * dx + dy * dy) : 0;
+        lastCursor = c;
+        cursorSeen = true;
+
+        int centre = Position.X + Size.Width / 2;
+        bool near = Math.Abs(c.X - centre) < Size.Width * 4 && c.Y > world.WorkArea.Bottom - Size.Height * 4;
+        cursorNearTicks = near && moved < 2 ? cursorNearTicks + 1 : 0;
+
+        // Turn the head towards a nearby cursor while sitting.
+        if (near && State == CompanionState.Sit && !ChaseCursor) FacingLeft = c.X < centre;
+
+        bool quick = moved > Size.Width / 2.0;
+        return near && (quick || cursorNearTicks == TicksPerSecond * 2);
+    }
+
+    private bool TryGetCurious(bool cursorInteresting, DateTime now)
+    {
+        if (!cursorInteresting || ChaseCursor || now < nextCuriosity) return false;
+        nextCuriosity = now + activity.CuriosityCooldown;
+        if (random.NextDouble() >= activity.CuriosityChance) return false;
+        SetState(CompanionState.Curious, random.Next(60, 100));
+        running = true;
+        return true;
     }
 
     private void TickSit(World world, int ground)
@@ -187,9 +260,9 @@ public sealed class CompanionBrain
         }
         else if (stateTicks > stateLength)
         {
-            bool idle = world.Now - lastInteraction > IdleBeforeSleep;
-            if (idle && random.Next(2) == 0) GoSleep();
-            else if (random.Next(3) != 0) StartWalk();
+            bool idle = world.Now - lastInteraction > activity.IdleBeforeSleep;
+            if (idle && random.NextDouble() < activity.SleepChance) GoSleep();
+            else if (random.NextDouble() < activity.WalkChance) StartWalk();
             else GoSit();
         }
     }
@@ -285,6 +358,7 @@ public sealed class CompanionBrain
     {
         State = CompanionState.Drag;
         stateTicks = 0;
+        running = false;
         dragOffset = new Point(cursor.X - Position.X, cursor.Y - Position.Y);
         particles.Clear();
         if (random.Next(2) == 0) Say(Line(LineKeys.Drag), 2);
@@ -320,12 +394,14 @@ public sealed class CompanionBrain
 
     // ------------------------------------------------------------------ helpers
 
-    private void GoSit() => SetState(CompanionState.Sit, random.Next(60, 220));
+    private void GoSit() => SetState(CompanionState.Sit, random.Next(activity.SitMinTicks, activity.SitMaxTicks));
 
     private void StartWalk()
     {
-        SetState(CompanionState.Walk, random.Next(40, 160));
-        if (!ChaseCursor) FacingLeft = random.Next(2) == 0;
+        SetState(CompanionState.Walk, random.Next(activity.WalkMinTicks, activity.WalkMaxTicks));
+        if (ChaseCursor) return;
+        FacingLeft = random.Next(2) == 0;
+        running = random.NextDouble() < activity.RunChance;
     }
 
     private void GoSleep() => SetState(CompanionState.Sleep, 0);
@@ -334,6 +410,7 @@ public sealed class CompanionBrain
 
     private void SetState(CompanionState state, int length)
     {
+        running = false;
         State = state;
         stateTicks = 0;
         stateLength = length;
@@ -344,7 +421,7 @@ public sealed class CompanionBrain
     private void Show(string animation)
     {
         (Animation anim, bool flip) = Creature.Resolve(animation, FacingLeft);
-        Frame = anim.FrameAt((long)animTick * MsPerTick);
+        Frame = anim.FrameAt((long)animMs);
         Flip = flip;
     }
 

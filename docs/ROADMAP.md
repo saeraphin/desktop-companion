@@ -21,6 +21,12 @@ Each step is meant to land as one (or a few) commits, with the app working after
 - Startup picks the saved creature, else the first installed pack.
 - Later: a higher-res original built-in creature; remember toggles and position.
 
+## 2b. Livelier behaviour  ✅
+- Activity setting: Lazy / Normal (default) / Playful (`ActivityProfile`), saved in settings.
+- Cursor curiosity: a quick cursor movement nearby, or lingering close by, sometimes makes the
+  companion run over, then lose interest. Head turns towards a nearby cursor while sitting.
+- Occasional runs (optional `run` animation, else a faster `walk`) and turning around mid-walk.
+
 ## 3. Languages
 - `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; UI text in app resources.
 - Follow the Windows display language, fall back to English. Start with en, de, fr (it later).

@@ -78,6 +78,7 @@ Behaviours ask for these names. Name your tags this way, or map them in `"animat
 |---------|------------------------|------------------|
 | `sit`   | idle (**required**)    | -                |
 | `walk`  | walking (**required**) | -                |
+| `run`   | running, rushing to the cursor | `walk` (played faster) |
 | `blink` | idle blink             | `sit`            |
 | `happy` | petted / fed           | `sit`            |
 | `sleep` | napping                | `sit`            |

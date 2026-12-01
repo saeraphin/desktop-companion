@@ -89,5 +89,12 @@
   ],
   "goodbye": [
     "See you later! *purr*"
+  ],
+  "curious": [
+    "Ooh, what's that?",
+    "*pounces*",
+    "Got it! ...no I didn't.",
+    "Is it a bug? Is it a mouse? It's your cursor.",
+    "*wiggles, then pretends nothing happened*"
   ]
 }

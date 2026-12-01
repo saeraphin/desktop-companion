@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Companion.Core.Behaviour;
 
 namespace Companion.Core.Settings;
 
@@ -13,6 +15,9 @@ public sealed class AppSettings
 
     /// <summary>Size multiplier on top of the pack's own scale and the display scaling (1 = pack default).</summary>
     public double Zoom { get; set; } = DefaultZoom;
+
+    /// <summary>How lively the companion is.</summary>
+    public ActivityLevel Activity { get; set; } = ActivityLevel.Normal;
 
     public const double DefaultZoom = 2.0;
     public const double MinZoom = 0.5;
@@ -39,6 +44,7 @@ public sealed class SettingsStore
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter() },
     };
 
     public SettingsStore(string path)

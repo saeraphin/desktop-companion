@@ -10,6 +10,9 @@ public enum CompanionState
     Happy,
     Fall,
     Drag,
+
+    /// <summary>Trotting over to see what the cursor is up to.</summary>
+    Curious,
 }
 
 public enum ParticleKind

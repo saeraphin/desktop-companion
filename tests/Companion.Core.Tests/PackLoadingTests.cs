@@ -120,11 +120,13 @@ public sealed class PackLoadingTests : IDisposable
         var store = new SettingsStore(Path.Combine(temp, "sub", "settings.json"));
         Assert.Null(store.Load().Creature);
 
-        store.Save(new AppSettings { Creature = "testcat", Variant = "plain", Zoom = 1.5 });
+        store.Save(new AppSettings { Creature = "testcat", Variant = "plain", Zoom = 1.5, Activity = Companion.Core.Behaviour.ActivityLevel.Playful });
         var loaded = store.Load();
         Assert.Equal("testcat", loaded.Creature);
         Assert.Equal("plain", loaded.Variant);
         Assert.Equal(1.5, loaded.Zoom);
+        Assert.Equal(Companion.Core.Behaviour.ActivityLevel.Playful, loaded.Activity);
+        Assert.Contains("\"Playful\"", File.ReadAllText(store.Path), StringComparison.Ordinal); // readable in the file
 
         File.WriteAllText(store.Path, "{ not json");
         Assert.Null(store.Load().Creature);

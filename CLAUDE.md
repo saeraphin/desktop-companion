@@ -46,6 +46,8 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
   `Scale` converts. The canvas is bottom-aligned (feet on the ground) and centred horizontally.
 - Display size: `AppSettings.ScaleFor` = pack `scale` x display scaling x Size-menu zoom, rounded
   to a whole number so pixel art stays crisp.
+- Liveliness numbers (sit/walk durations, run/turn/curiosity chances, nap timing) live in
+  `ActivityProfile`, one per Activity level; tune there rather than in `CompanionBrain`.
 - Simulation runs at `CompanionBrain.TicksPerSecond` (20). Express durations in ticks or `TimeSpan`.
 - Behaviours reference animations by `AnimationNames` and speech by `LineKeys`, never by literal
   strings, so creature packs and translations can be validated.

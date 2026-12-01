@@ -11,6 +11,7 @@ public static class AnimationNames
     public const string Blink = "blink";
     public const string Happy = "happy";
     public const string Walk = "walk";
+    public const string Run = "run";
     public const string Sleep = "sleep";
     public const string Fall = "fall";
     public const string Drag = "drag";
@@ -29,5 +30,6 @@ public static class AnimationNames
         [Sleep] = Sit,
         [Drag] = Sit,
         [Fall] = Walk,
+        [Run] = Walk,
     };
 }

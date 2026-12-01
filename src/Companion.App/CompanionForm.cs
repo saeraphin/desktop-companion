@@ -95,6 +95,7 @@ internal sealed class CompanionForm : Form
     private CompanionBrain CreateBrain(CreatureDefinition creature, Point position, bool greet)
     {
         var b = new CompanionBrain(creature, ScaleFor(creature), position, DateTime.Now, greet: greet);
+        b.SetActivity(settings.Activity);
         b.Spoke += OnSpoke;
         return b;
     }
@@ -309,6 +310,7 @@ internal sealed class CompanionForm : Form
 
         menu.Items.Add(BuildCreatureMenu());
         menu.Items.Add(BuildSizeMenu());
+        menu.Items.Add(BuildActivityMenu());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Hide (the tray icon brings me back)", null, (_, _) => ToggleHidden());
         menu.Items.Add(new ToolStripMenuItem($"Goodbye, {name}", null, (_, _) => Quit())
@@ -353,6 +355,30 @@ internal sealed class CompanionForm : Form
             });
         }
         return root;
+    }
+
+    private ToolStripMenuItem BuildActivityMenu()
+    {
+        var root = new ToolStripMenuItem("Activity");
+        foreach (ActivityLevel level in Enum.GetValues<ActivityLevel>())
+        {
+            var item = new ToolStripMenuItem(level.ToString()) { Checked = settings.Activity == level, Tag = level };
+            item.Click += (_, _) =>
+            {
+                SetActivity(level);
+                foreach (ToolStripMenuItem i in root.DropDownItems.OfType<ToolStripMenuItem>())
+                    i.Checked = i.Tag is ActivityLevel l && l == level;
+            };
+            root.DropDownItems.Add(item);
+        }
+        return root;
+    }
+
+    private void SetActivity(ActivityLevel level)
+    {
+        settings.Activity = level;
+        SaveSettings();
+        brain.SetActivity(level);
     }
 
     private ToolStripMenuItem CreatureItem(string text, CreatureDefinition creature) =>
