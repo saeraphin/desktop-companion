@@ -54,6 +54,8 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
   `WS_EX_TOOLWINDOW` / `WS_EX_NOACTIVATE` styles.
 - Topmost is re-asserted every couple of seconds because the taskbar can cover the companion.
 - Only one instance runs at a time (named mutex in `Program.cs`).
+- Ctrl+Alt+Shift+Q is a global quit hotkey (`RegisterHotKey`). Ctrl+C in Git Bash does not stop
+  `dotnet run` (mintty doesn't forward it, and the app is a GUI exe), so use the hotkey instead.
 
 ## Commits
 Small, focused commits with an imperative subject line ("Add throwing physics").

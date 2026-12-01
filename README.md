@@ -30,6 +30,7 @@ The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/
 | Double-click  | A cat joke                                          |
 | Right-click   | Treat, nap, follow my mouse, reminders, hide, exit  |
 | Tray icon     | Show/hide or exit                                   |
+| Ctrl+Alt+Shift+Q | Quit from anywhere (handy while developing)      |
 
 ## Project
 

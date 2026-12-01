@@ -11,6 +11,10 @@ namespace Companion.App;
 internal sealed class CompanionForm : Form
 {
     private const int DragThreshold = 4;
+    private const int QuitHotkeyId = 1;
+
+    /// <summary>Global shortcut that closes the companion from anywhere: Ctrl+Alt+Shift+Q.</summary>
+    public const string QuitHotkeyText = "Ctrl+Alt+Shift+Q";
 
     private readonly CompanionBrain brain;
     private readonly SpriteRenderer renderer;
@@ -70,6 +74,32 @@ internal sealed class CompanionForm : Form
             cp.ExStyle |= Native.WS_EX_TOOLWINDOW; // keep out of Alt+Tab
             return cp;
         }
+    }
+
+    // ------------------------------------------------------------------ global hotkey
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        // If another app already owns the combination, registration fails and we simply go without it.
+        Native.RegisterHotKey(Handle, QuitHotkeyId,
+            Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q);
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        Native.UnregisterHotKey(Handle, QuitHotkeyId);
+        base.OnHandleDestroyed(e);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == Native.WM_HOTKEY && m.WParam == QuitHotkeyId)
+        {
+            Quit();
+            return;
+        }
+        base.WndProc(ref m);
     }
 
     // ------------------------------------------------------------------ loop
@@ -167,7 +197,10 @@ internal sealed class CompanionForm : Form
 
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Hide (the tray icon brings me back)", null, (_, _) => ToggleHidden());
-        menu.Items.Add($"Goodbye, {name}", null, (_, _) => Quit());
+        menu.Items.Add(new ToolStripMenuItem($"Goodbye, {name}", null, (_, _) => Quit())
+        {
+            ShortcutKeyDisplayString = QuitHotkeyText,
+        });
         menu.Opening += (_, _) => napItem.Text = brain.State == CompanionState.Sleep ? "Wake up" : "Nap time";
         return menu;
     }
@@ -221,8 +254,13 @@ internal sealed class CompanionForm : Form
         Native.KeepOnTop(this);
     }
 
+    private bool quitting;
+
     private void Quit()
     {
+        if (quitting) return;
+        quitting = true;
+        if (!Visible) { tray.Visible = false; Application.Exit(); return; }
         brain.SayGoodbye();
         var t = new System.Windows.Forms.Timer { Interval = 1300 };
         t.Tick += (_, _) =>
