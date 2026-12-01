@@ -1,0 +1,41 @@
+# Desktop Companion
+
+A retro desktop companion for Windows 11, in the spirit of the Windows 95 desktop pets.
+Meet **Biscuit**, a pixel-art tabby who lives on your taskbar, wanders around, naps, and talks in
+old-school speech balloons.
+
+## Run it
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download):
+
+```
+winget install Microsoft.DotNet.SDK.11
+dotnet run --project src/Companion.App
+```
+
+To build a single `.exe` you can copy anywhere:
+
+```
+dotnet publish src/Companion.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/`.
+
+## Controls
+
+| Action        | What happens                                        |
+|---------------|-----------------------------------------------------|
+| Click         | Pet her (purrs, hearts)                             |
+| Drag          | Pick her up; let go and she lands on her feet       |
+| Double-click  | A cat joke                                          |
+| Right-click   | Treat, nap, follow my mouse, reminders, hide, exit  |
+| Tray icon     | Show/hide or exit                                   |
+
+## Project
+
+- `src/Companion.Core` - behaviour and creatures (no Windows code, unit tested)
+- `src/Companion.App` - the Windows app
+- `tests/` - tests (`dotnet test`)
+- `docs/ROADMAP.md` - what's next: creature packs, PNG sprites, languages, physics,
+  climbing on windows, peeking behind windows, sounds
+- `legacy/` - the original no-install PowerShell version

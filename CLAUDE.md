@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+Guidance for Claude (and humans) working in this repository.
+
+## What this is
+A retro, Windows 95 style desktop companion for Windows 11: a pixel-art creature (currently
+Biscuit the cat) that lives on the taskbar, wanders, naps, talks in speech balloons and reacts to
+the mouse. The plan for upcoming work is in `docs/ROADMAP.md`; check it before starting a feature
+and tick items off there when they land.
+
+## Build, run, test
+Requires the .NET 11 SDK (`winget install Microsoft.DotNet.SDK.11`).
+
+```
+dotnet build DesktopCompanion.slnx
+dotnet test DesktopCompanion.slnx
+dotnet run --project src/Companion.App
+dotnet publish src/Companion.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds* on Linux/macOS
+(useful for compile checks and CI) but only *runs* on Windows. Core and tests run anywhere.
+
+## Layout
+- `src/Companion.Core` - platform-neutral: `Behaviour/CompanionBrain` (state machine, timers),
+  `Creatures/` (definitions, line keys, animation names), `Sprites/`. **No WinForms, no P/Invoke,
+  no `DateTime.Now`/`Random.Shared` inside logic**: time, cursor and screen arrive via `World`,
+  randomness via an injected `Random`. This keeps behaviour deterministic and unit-testable.
+- `src/Companion.App` - Windows host: `CompanionForm` (input -> brain, brain -> window position
+  and drawing), `SpeechBalloon`, `SpriteRenderer`, `Native` (Win32 interop), tray and menus.
+  Keep this layer thin: if it makes a decision, it probably belongs in Core.
+- `tests/Companion.Core.Tests` - xUnit tests for Core.
+- `legacy/` - the original single-file PowerShell prototype. Reference only; don't extend it.
+
+## Conventions
+- C# latest, nullable enabled, file-scoped namespaces, `var` where the type is obvious.
+- Package versions live in `Directory.Packages.props` (central package management).
+- Coordinates: the brain works in **screen pixels**; sprites/particles in **art pixels**;
+  `Scale` converts. The canvas is bottom-aligned (feet on the ground) and centred horizontally.
+- Simulation runs at `CompanionBrain.TicksPerSecond` (20). Express durations in ticks or `TimeSpan`.
+- Behaviours reference animations by `AnimationNames` and speech by `LineKeys`, never by literal
+  strings, so creature packs and translations can be validated.
+- Creature-specific things (art, palette, lines, speed) belong in the creature definition,
+  not in behaviour code. A new creature should never need changes to `CompanionBrain`.
+- User-facing text goes through `LineSet` (creature speech) or, from roadmap step 3, resources (UI).
+- Win32 interop goes in `Native.cs` with a comment saying what it's for.
+- Add or update tests in `Companion.Core.Tests` for any behaviour change.
+
+## Gotchas
+- Transparency is currently a magenta colour key (`TransparencyKey`), so drawing must stay
+  aliased (no anti-aliasing, single-bit text) or pink fringes appear. Roadmap step 2 replaces
+  this with per-pixel alpha.
+- Companion windows must never steal focus: keep `ShowWithoutActivation` and the
+  `WS_EX_TOOLWINDOW` / `WS_EX_NOACTIVATE` styles.
+- Topmost is re-asserted every couple of seconds because the taskbar can cover the companion.
+- Only one instance runs at a time (named mutex in `Program.cs`).
+
+## Commits
+Small, focused commits with an imperative subject line ("Add throwing physics").

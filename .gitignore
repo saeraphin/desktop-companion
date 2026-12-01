@@ -1,0 +1,20 @@
+# Windows clutter
+Thumbs.db
+desktop.ini
+
+# .NET build output
+bin/
+obj/
+publish/
+TestResults/
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.suo
+
+# Release artefacts
+*.zip
+legacy/tools/preview.png
+__pycache__/

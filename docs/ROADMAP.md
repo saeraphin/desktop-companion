@@ -1,0 +1,54 @@
+# Roadmap
+
+Each step is meant to land as one (or a few) commits, with the app working after every step.
+
+## 1. Compiled app  ✅
+- .NET 11 / C# 15, Windows Forms.
+- `Companion.Core` (behaviour, creatures, no Windows code) + `Companion.App` (windows, tray, P/Invoke) + tests.
+- Behaviour identical to the PowerShell prototype (kept in `legacy/`).
+
+## 2. Creature packs + PNG sprites
+- `creatures/<id>/creature.json`: name, canvas size, feet anchor, walk speed, which behaviours it supports and how often.
+- Sprite sheet PNG + frame JSON (the Aseprite "JSON Array" export format), real alpha transparency.
+- Switch the window to a per-pixel-alpha layered window (`UpdateLayeredWindow`) so soft and high-res
+  edges look right. Pixel art is scaled by whole numbers with nearest-neighbour sampling.
+- Tool: convert the text-grid art to PNG so Biscuit becomes the first pack.
+- A behaviour is skipped automatically when a creature lacks the animations it needs.
+- Settings file in `%APPDATA%\DesktopCompanion\settings.json` (creature, reminders, chase, position).
+
+## 3. Languages
+- `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; UI text in app resources.
+- Follow the Windows display language, fall back to English. Start with en, de, fr (it later).
+- A test that every language has every key that English has.
+
+## 4. Physics
+- Fixed-timestep velocity, gravity, friction, a little bounce.
+- Throwing: release velocity from the last few drag samples.
+- Collision with "surfaces" (screen edges and the work area for now; windows in step 5).
+
+## 5. Windows as terrain
+- Enumerate top-level windows (`EnumWindows`), real bounds via `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)`,
+  skip invisible, minimised, cloaked (`DWMWA_CLOAKED`) and tool windows.
+- Window tops become floors, sides become walls; climb animations.
+- Ride a window when it moves; fall when it closes or minimises.
+- Track changes with `SetWinEventHook` (location change, show/hide) plus a slow poll as a safety net.
+
+## 6. Peeking behind windows
+- Drop topmost and insert the companion just below the target window (`SetWindowPos(hwnd, target)`),
+  so Windows occludes it naturally and only the head pokes out past an edge.
+- Restore topmost when the peek ends or the target moves/closes.
+
+## 7. Sounds
+- Per-creature WAV files referenced from `creature.json`.
+- Off by default; mute, volume and quiet hours in the tray menu.
+
+## 8. Packaging
+- `dotnet publish` single-file, self-contained `.exe` for sharing.
+- "Start with Windows" toggle (Run registry key).
+- Optional: GitHub Actions build that produces the `.exe` on every tag.
+
+## Later / ideas
+- Per-monitor DPI change handling while running (`DpiChanged`).
+- Hide automatically when a full-screen app or game is in front.
+- More creatures (a bird that flies, a slime that squishes).
+- C# 15 union types for behaviour states once the state machine grows.
