@@ -7,14 +7,17 @@ Each step is meant to land as one (or a few) commits, with the app working after
 - `Companion.Core` (behaviour, creatures, no Windows code) + `Companion.App` (windows, tray, P/Invoke) + tests.
 - Behaviour identical to the PowerShell prototype (kept in `legacy/`).
 
-## 2. Creature packs + PNG sprites
+## 2. Creature packs + PNG sprites  ✅
 - `creatures/<id>/creature.json`: name, canvas size, feet anchor, walk speed, which behaviours it supports and how often.
 - Sprite sheet PNG + frame JSON (the Aseprite "JSON Array" export format), real alpha transparency.
 - Switch the window to a per-pixel-alpha layered window (`UpdateLayeredWindow`) so soft and high-res
   edges look right. Pixel art is scaled by whole numbers with nearest-neighbour sampling.
-- Tool: convert the text-grid art to PNG so Biscuit becomes the first pack.
-- A behaviour is skipped automatically when a creature lacks the animations it needs.
-- Settings file in `%APPDATA%\DesktopCompanion\settings.json` (creature, reminders, chase, position).
+- Biscuit's text-grid art converted to PNG: the built-in `biscuit` pack.
+- Variants (coats) per pack, directional animations (`walk-left`/`walk-right`) with mirroring fallback,
+  and fallbacks for missing animations (e.g. `happy` -> `sit`).
+- Settings file in `%APPDATA%\DesktopCompanion\settings.json` (active creature and coat).
+- Format documented in `docs/creature-packs.md`.
+- Later: remember toggles and position; real sit/sleep poses for the 8-coat cats.
 
 ## 3. Languages
 - `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; UI text in app resources.

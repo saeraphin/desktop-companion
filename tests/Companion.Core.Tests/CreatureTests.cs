@@ -1,10 +1,12 @@
+using Companion.Core.Behaviour;
 using Companion.Core.Creatures;
 
 namespace Companion.Core.Tests;
 
+/// <summary>Checks the built-in Biscuit pack is complete.</summary>
 public class CreatureTests
 {
-    private static readonly CreatureDefinition Creature = Biscuit.Create();
+    private static readonly CreatureDefinition Creature = TestPacks.Biscuit();
 
     [Theory]
     [InlineData(AnimationNames.Sit)]
@@ -14,9 +16,10 @@ public class CreatureTests
     [InlineData(AnimationNames.Sleep)]
     [InlineData(AnimationNames.Fall)]
     [InlineData(AnimationNames.Drag)]
-    public void Has_every_animation_the_behaviour_needs(string name)
+    public void Resolves_every_animation_the_behaviour_needs(string name)
     {
-        Assert.True(Creature.HasAnimation(name));
+        var (animation, _) = Creature.Resolve(name, facingLeft: false);
+        Assert.NotEmpty(animation.Frames);
     }
 
     [Fact]
@@ -24,29 +27,30 @@ public class CreatureTests
     {
         foreach (var frame in Creature.Animations.Values.SelectMany(a => a.Frames))
         {
-            Assert.True(frame.Width <= Creature.Canvas.Width);
-            Assert.True(frame.Height <= Creature.Canvas.Height);
+            Assert.True(frame.FrameSize.Width <= Creature.Canvas.Width);
+            Assert.True(frame.FrameSize.Height <= Creature.Canvas.Height);
         }
     }
 
     [Fact]
-    public void Every_sprite_colour_is_in_the_palette()
+    public void Sheet_images_exist()
     {
-        var sprites = Creature.Animations.Values.SelectMany(a => a.Frames).Concat(Creature.Particles.Values);
-        foreach (char key in sprites.SelectMany(s => s.DistinctKeys()))
-        {
-            Assert.True(key == '.' || Creature.Palette.ContainsKey(key), $"'{key}' is not in the palette");
-        }
+        var frames = Creature.Animations.Values.Concat(Creature.Particles.Values).SelectMany(a => a.Frames);
+        foreach (string path in frames.Select(f => f.ImagePath).Distinct())
+            Assert.True(File.Exists(path), path);
     }
 
-    [Theory]
-    [InlineData(LineKeys.Pet)]
-    [InlineData(LineKeys.Jokes)]
-    [InlineData(LineKeys.Chat)]
-    [InlineData(LineKeys.Help)]
-    [InlineData(LineKeys.Goodbye)]
-    public void Has_lines(string key)
+    [Fact]
+    public void Has_heart_and_zzz_effects()
     {
-        Assert.True(Creature.Lines.Has(key));
+        Assert.True(Creature.Particles.ContainsKey(ParticleKind.Heart));
+        Assert.True(Creature.Particles.ContainsKey(ParticleKind.Zed));
+    }
+
+    [Fact]
+    public void Has_a_line_for_every_line_key()
+    {
+        var keys = typeof(LineKeys).GetFields().Select(f => (string)f.GetValue(null)!);
+        foreach (string key in keys) Assert.True(Creature.Lines.Has(key), $"missing line '{key}'");
     }
 }

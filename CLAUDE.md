@@ -1,4 +1,4 @@
-# CLAUDE.md
+r# CLAUDE.md
 
 Guidance for Claude (and humans) working in this repository.
 
@@ -23,13 +23,18 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
 
 ## Layout
 - `src/Companion.Core` - platform-neutral: `Behaviour/CompanionBrain` (state machine, timers),
-  `Creatures/` (definitions, line keys, animation names), `Sprites/`. **No WinForms, no P/Invoke,
+  `Creatures/` (definition, line keys, animation names + fallbacks), `Sprites/` (frames, timed
+  animations), `Packs/` (Aseprite sheet parser, creature.json loader, catalog), `Settings/`.
+  Core never loads images: frames are just sheet paths + rectangles. **No WinForms, no P/Invoke,
   no `DateTime.Now`/`Random.Shared` inside logic**: time, cursor and screen arrive via `World`,
   randomness via an injected `Random`. This keeps behaviour deterministic and unit-testable.
 - `src/Companion.App` - Windows host: `CompanionForm` (input -> brain, brain -> window position
   and drawing), `SpeechBalloon`, `SpriteRenderer`, `Native` (Win32 interop), tray and menus.
   Keep this layer thin: if it makes a decision, it probably belongs in Core.
-- `tests/Companion.Core.Tests` - xUnit tests for Core.
+- `tests/Companion.Core.Tests` - xUnit tests for Core; they load the real packs from `/creatures`.
+- `creatures/` - built-in creature packs (format: `docs/creature-packs.md`), copied next to the exe.
+- `local-creatures/` - git-ignored private packs (art without a redistribution license). Copied
+  for local runs, excluded from publish. **Never commit it or move its art into `creatures/`.**
 - `legacy/` - the original single-file PowerShell prototype. Reference only; don't extend it.
 
 ## Conventions
@@ -40,16 +45,19 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
 - Simulation runs at `CompanionBrain.TicksPerSecond` (20). Express durations in ticks or `TimeSpan`.
 - Behaviours reference animations by `AnimationNames` and speech by `LineKeys`, never by literal
   strings, so creature packs and translations can be validated.
-- Creature-specific things (art, palette, lines, speed) belong in the creature definition,
+- Creature-specific things (art, lines, speed, effect positions) belong in the creature pack,
   not in behaviour code. A new creature should never need changes to `CompanionBrain`.
+- New behaviour animations: add the name to `AnimationNames` with a fallback, so existing packs
+  keep working, and document it in `docs/creature-packs.md`.
 - User-facing text goes through `LineSet` (creature speech) or, from roadmap step 3, resources (UI).
 - Win32 interop goes in `Native.cs` with a comment saying what it's for.
 - Add or update tests in `Companion.Core.Tests` for any behaviour change.
 
 ## Gotchas
-- Transparency is currently a magenta colour key (`TransparencyKey`), so drawing must stay
-  aliased (no anti-aliasing, single-bit text) or pink fringes appear. Roadmap step 2 replaces
-  this with per-pixel alpha.
+- The companion window is a per-pixel-alpha layered window: `CompanionForm` draws with
+  `Native.UpdateLayered` every tick, never in `OnPaint`. Don't set `TransparencyKey`/`Opacity` on it.
+  Fully transparent pixels let mouse clicks through.
+- `SpeechBalloon` still uses a magenta colour key, so its drawing must stay aliased.
 - Companion windows must never steal focus: keep `ShowWithoutActivation` and the
   `WS_EX_TOOLWINDOW` / `WS_EX_NOACTIVATE` styles.
 - Topmost is re-asserted every couple of seconds because the taskbar can cover the companion.

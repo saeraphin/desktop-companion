@@ -28,15 +28,16 @@ The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/
 | Click         | Pet her (purrs, hearts)                             |
 | Drag          | Pick her up; let go and she lands on her feet       |
 | Double-click  | A cat joke                                          |
-| Right-click   | Treat, nap, follow my mouse, reminders, hide, exit  |
+| Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, hide, exit |
 | Tray icon     | Show/hide or exit                                   |
 | Ctrl+Alt+Shift+Q | Quit from anywhere (handy while developing)      |
 
 ## Project
 
-- `src/Companion.Core` - behaviour and creatures (no Windows code, unit tested)
+- `creatures/` - built-in creature packs; see `docs/creature-packs.md` to make your own
+- `src/Companion.Core` - behaviour, creature packs, settings (no Windows code, unit tested)
 - `src/Companion.App` - the Windows app
 - `tests/` - tests (`dotnet test`)
-- `docs/ROADMAP.md` - what's next: creature packs, PNG sprites, languages, physics,
+- `docs/ROADMAP.md` - what's next: languages, physics,
   climbing on windows, peeking behind windows, sounds
 - `legacy/` - the original no-install PowerShell version

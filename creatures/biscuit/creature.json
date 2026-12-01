@@ -1,0 +1,40 @@
+{
+  "id": "biscuit",
+  "name": "Biscuit",
+  "title": "Biscuit (classic)",
+  "credits": "Original pixel art made for this project.",
+  "scale": 4,
+  "pixelArt": true,
+  "canvas": {
+    "width": 20,
+    "height": 24
+  },
+  "facing": "right",
+  "walkSpeed": 0.5,
+  "gravity": 0.5,
+  "lines": "lines.en.json",
+  "effects": {
+    "sheet": "effects.json",
+    "hearts": {
+      "minX": 3,
+      "maxX": 11,
+      "y": 5
+    },
+    "zzz": {
+      "x": 13,
+      "y": 11
+    }
+  },
+  "animations": {
+    "fall": "walk:1",
+    "drag": "blink"
+  },
+  "defaultVariant": "orange",
+  "variants": [
+    {
+      "id": "orange",
+      "name": "Orange tabby",
+      "sheet": "biscuit.json"
+    }
+  ]
+}

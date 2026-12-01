@@ -13,6 +13,7 @@ namespace Companion.Core.Behaviour;
 public sealed class CompanionBrain
 {
     public const int TicksPerSecond = 20;
+    public const int MsPerTick = 1000 / TicksPerSecond;
 
     private static readonly TimeSpan IdleBeforeSleep = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan ReminderInterval = TimeSpan.FromMinutes(60);
@@ -35,7 +36,13 @@ public sealed class CompanionBrain
     private DateTime nextChat;
     private DateTime nextReminder;
 
-    public CompanionBrain(CreatureDefinition creature, int scale, Point start, DateTime now, Random? random = null)
+    /// <param name="creature">The creature to animate.</param>
+    /// <param name="scale">Art pixels to screen pixels.</param>
+    /// <param name="start">Initial top-left position in screen pixels; the creature falls from there.</param>
+    /// <param name="now">Current time, used to schedule chatter and reminders.</param>
+    /// <param name="random">Randomness source; pass a seeded one for reproducible tests.</param>
+    /// <param name="greet">Say hello on first landing (false when switching creatures).</param>
+    public CompanionBrain(CreatureDefinition creature, int scale, Point start, DateTime now, Random? random = null, bool greet = true)
     {
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentOutOfRangeException.ThrowIfLessThan(scale, 1);
@@ -44,7 +51,10 @@ public sealed class CompanionBrain
         this.random = random ?? new Random();
         Size = new Size(creature.Canvas.Width * scale, creature.Canvas.Height * scale);
         Position = start;
-        Frame = creature.GetAnimation(AnimationNames.Fall).Frames[0];
+        greeted = !greet;
+        var (fall, flip) = creature.Resolve(AnimationNames.Fall, facingLeft: false);
+        Frame = fall.FrameAt(0);
+        Flip = flip;
         lastInteraction = now;
         lastFed = now;
         nextChat = now.AddMinutes(this.random.Next(3, 7));
@@ -60,7 +70,12 @@ public sealed class CompanionBrain
     public Point Position { get; private set; }
     public Rectangle Bounds => new(Position, Size);
     public CompanionState State { get; private set; } = CompanionState.Fall;
-    public Sprite Frame { get; private set; }
+    /// <summary>The frame to draw now.</summary>
+    public SpriteFrame Frame { get; private set; }
+
+    /// <summary>Draw <see cref="Frame"/> mirrored horizontally.</summary>
+    public bool Flip { get; private set; }
+
     public bool FacingLeft { get; private set; }
     public IReadOnlyList<Particle> Particles => particles;
     public bool ChaseCursor { get; private set; }
@@ -80,7 +95,7 @@ public sealed class CompanionBrain
         switch (State)
         {
             case CompanionState.Drag:
-                Frame = Anim(AnimationNames.Drag);
+                Show(AnimationNames.Drag);
                 break;
             case CompanionState.Fall:
                 TickFall(world, ground);
@@ -93,15 +108,13 @@ public sealed class CompanionBrain
                 break;
             case CompanionState.Sleep:
                 SetY(ground);
-                Frame = Anim(AnimationNames.Sleep);
-                if (animTick % 30 == 0)
-                    particles.Add(new Particle { Kind = ParticleKind.Zed, X = FacingLeft ? 3 : 13, Y = 11, Life = 40 });
+                Show(AnimationNames.Sleep);
+                if (animTick % 30 == 0) SpawnZzz();
                 break;
             case CompanionState.Happy:
                 SetY(ground);
-                Frame = Anim(AnimationNames.Happy);
-                if (animTick % 8 == 0)
-                    particles.Add(new Particle { Kind = ParticleKind.Heart, X = random.Next(3, 12), Y = 5, Life = 24 });
+                Show(AnimationNames.Happy);
+                if (animTick % 8 == 0) SpawnHeart();
                 if (stateTicks > stateLength) GoSit();
                 break;
         }
@@ -112,7 +125,7 @@ public sealed class CompanionBrain
 
     private void TickFall(World world, int ground)
     {
-        Frame = Anim(AnimationNames.Fall);
+        Show(AnimationNames.Fall);
         velocityY += Creature.Gravity * Scale;
         int y = Math.Min(ground, Position.Y + (int)velocityY);
         SetY(y);
@@ -150,7 +163,7 @@ public sealed class CompanionBrain
         if (x > world.WorkArea.Right - Size.Width) { x = world.WorkArea.Right - Size.Width; FacingLeft = true; }
         Position = new Point(x, Position.Y);
 
-        Frame = Anim(AnimationNames.Walk);
+        Show(AnimationNames.Walk);
         if (!ChaseCursor && stateTicks > stateLength) GoSit();
     }
 
@@ -160,11 +173,11 @@ public sealed class CompanionBrain
         if (blinkTicks > 0)
         {
             blinkTicks--;
-            Frame = Anim(AnimationNames.Blink);
+            Show(AnimationNames.Blink);
         }
         else
         {
-            Frame = Anim(AnimationNames.Sit);
+            Show(AnimationNames.Sit);
             if (random.Next(70) == 0) blinkTicks = 3;
         }
 
@@ -328,9 +341,34 @@ public sealed class CompanionBrain
 
     private void SetY(int y) => Position = new Point(Position.X, y);
 
-    private Sprite Anim(string name) => Creature.GetAnimation(name).FrameAt(animTick);
+    private void Show(string animation)
+    {
+        (Animation anim, bool flip) = Creature.Resolve(animation, FacingLeft);
+        Frame = anim.FrameAt((long)animTick * MsPerTick);
+        Flip = flip;
+    }
 
-    private string Line(string key) => Creature.Lines.Pick(key, random);
+    private void SpawnHeart()
+    {
+        if (!Creature.Particles.ContainsKey(ParticleKind.Heart)) return;
+        var e = Creature.Effects;
+        int x = random.Next(Math.Min(e.HeartMinX, e.HeartMaxX), Math.Max(e.HeartMinX, e.HeartMaxX) + 1);
+        if (FacingLeft) x = Creature.Canvas.Width - x - ParticleWidth(ParticleKind.Heart);
+        particles.Add(new Particle { Kind = ParticleKind.Heart, X = x, Y = e.HeartY, Life = 24 });
+    }
+
+    private void SpawnZzz()
+    {
+        if (!Creature.Particles.ContainsKey(ParticleKind.Zed)) return;
+        var e = Creature.Effects;
+        int x = FacingLeft ? Creature.Canvas.Width - e.ZzzX - ParticleWidth(ParticleKind.Zed) : e.ZzzX;
+        particles.Add(new Particle { Kind = ParticleKind.Zed, X = x, Y = e.ZzzY, Life = 40 });
+    }
+
+    private int ParticleWidth(ParticleKind kind) =>
+        Creature.Particles.TryGetValue(kind, out var a) ? a.Frames[0].FrameSize.Width : 0;
+
+    private string Line(string key) => Creature.Lines.Pick(key, random).Replace("{name}", Creature.Name, StringComparison.Ordinal);
 
     private string Greeting(DateTime now) => now.Hour switch
     {

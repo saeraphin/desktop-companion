@@ -8,6 +8,13 @@
     <AssemblyName>DesktopCompanion</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Built-in creature packs, shipped next to the .exe. -->
+    <None Include="..\..\creatures\**\*" LinkBase="creatures" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Private packs (git-ignored, e.g. art without a redistribution license): available for
+         local runs, but never included in published builds. -->
+    <None Include="..\..\local-creatures\**\*" LinkBase="creatures" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Companion.Core\Companion.Core.csproj" />
   </ItemGroup>
 </Project>

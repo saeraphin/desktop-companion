@@ -10,6 +10,8 @@ public sealed class LineSet
         this.lines = new Dictionary<string, string[]>(lines, StringComparer.Ordinal);
     }
 
+    public IReadOnlyCollection<string> Keys => lines.Keys;
+
     public bool Has(string key) => lines.TryGetValue(key, out var v) && v.Length > 0;
 
     public IReadOnlyList<string> All(string key) =>

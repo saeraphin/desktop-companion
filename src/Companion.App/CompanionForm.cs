@@ -1,12 +1,13 @@
-using System.Drawing.Drawing2D;
 using Companion.Core.Behaviour;
 using Companion.Core.Creatures;
+using Companion.Core.Packs;
+using Companion.Core.Settings;
 
 namespace Companion.App;
 
 /// <summary>
 /// The window the companion lives in. It owns no behaviour: it feeds input and world state to
-/// <see cref="CompanionBrain"/>, then moves itself and draws whatever the brain says.
+/// <see cref="CompanionBrain"/>, then draws whatever the brain says into a per-pixel-alpha layered window.
 /// </summary>
 internal sealed class CompanionForm : Form
 {
@@ -16,50 +17,51 @@ internal sealed class CompanionForm : Form
     /// <summary>Global shortcut that closes the companion from anywhere: Ctrl+Alt+Shift+Q.</summary>
     public const string QuitHotkeyText = "Ctrl+Alt+Shift+Q";
 
-    private readonly CompanionBrain brain;
-    private readonly SpriteRenderer renderer;
+    private readonly PackCatalog catalog;
+    private readonly SettingsStore settingsStore;
+    private readonly AppSettings settings;
+    private readonly AppPaths paths;
+    private readonly CompanionRenderer renderer = new();
     private readonly SpeechBalloon balloon = new();
     private readonly System.Windows.Forms.Timer timer = new();
     private readonly NotifyIcon tray = new();
-    private readonly Icon trayIcon;
 
+    private CompanionBrain brain;
+    private Icon? trayIcon;
     private ToolStripMenuItem napItem = null!;
     private bool mouseDown;
     private bool dragging;
+    private bool quitting;
     private Point downPos;
     private int tickCount;
 
-    public CompanionForm(CreatureDefinition creature)
+    public CompanionForm(PackCatalog catalog, SettingsStore settingsStore, AppSettings settings, CreatureDefinition creature, AppPaths paths)
     {
+        this.catalog = catalog;
+        this.settingsStore = settingsStore;
+        this.settings = settings;
+        this.paths = paths;
+
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        BackColor = Color.Magenta;
-        TransparencyKey = Color.Magenta;
-        DoubleBuffered = true;
-        Text = creature.Name;
 
-        int scale = Math.Max(3, (int)Math.Round(4 * DeviceDpi / 96f));
         Rectangle wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 720);
-        int width = creature.Canvas.Width * scale;
-        brain = new CompanionBrain(creature, scale, new Point(wa.Right - width - 160, wa.Top + 20), DateTime.Now);
-        brain.Spoke += speech => { if (Visible) balloon.Say(speech.Text, Bounds, speech.Duration); };
-
-        renderer = new SpriteRenderer(creature);
-        ClientSize = brain.Size;
+        int scale = ScaleFor(creature);
+        brain = CreateBrain(creature, new Point(wa.Right - creature.Canvas.Width * scale - 160, wa.Top + 20), greet: true);
         Location = brain.Position;
+        ClientSize = brain.Size;
 
-        ContextMenuStrip = BuildMenu();
-        trayIcon = BuildTrayIcon(creature);
-        BuildTray(creature);
+        tray.Visible = true;
+        ApplyCreatureToUi();
 
         MouseDown += OnMouseDown;
         MouseMove += OnMouseMove;
         MouseUp += OnMouseUp;
         MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) brain.TellJoke(); };
 
-        timer.Interval = 1000 / CompanionBrain.TicksPerSecond;
+        timer.Interval = CompanionBrain.MsPerTick;
         timer.Tick += OnTick;
         timer.Start();
     }
@@ -71,12 +73,83 @@ internal sealed class CompanionForm : Form
         get
         {
             CreateParams cp = base.CreateParams;
-            cp.ExStyle |= Native.WS_EX_TOOLWINDOW; // keep out of Alt+Tab
+            // Layered: we supply every pixel with alpha via UpdateLayeredWindow. Tool window: not in Alt+Tab.
+            cp.ExStyle |= Native.WS_EX_LAYERED | Native.WS_EX_TOOLWINDOW;
             return cp;
         }
     }
 
-    // ------------------------------------------------------------------ global hotkey
+    // ------------------------------------------------------------------ creature
+
+    private int ScaleFor(CreatureDefinition creature) =>
+        Math.Max(1, (int)Math.Round(creature.BaseScale * DeviceDpi / 96.0));
+
+    private CompanionBrain CreateBrain(CreatureDefinition creature, Point position, bool greet)
+    {
+        var b = new CompanionBrain(creature, ScaleFor(creature), position, DateTime.Now, greet: greet);
+        b.Spoke += OnSpoke;
+        return b;
+    }
+
+    private void OnSpoke(Speech speech)
+    {
+        if (Visible) balloon.Say(speech.Text, brain.Bounds, speech.Duration);
+    }
+
+    private void SwitchTo(CreatureDefinition creature)
+    {
+        if (ReferenceEquals(creature, brain.Creature)) return;
+        Rectangle old = brain.Bounds;
+        bool chase = brain.ChaseCursor;
+        bool reminders = brain.RemindersEnabled;
+        brain.Spoke -= OnSpoke;
+
+        int scale = ScaleFor(creature);
+        var size = new Size(creature.Canvas.Width * scale, creature.Canvas.Height * scale);
+        // Keep the feet where they were and the body centred on the same spot.
+        var position = new Point(old.Left + old.Width / 2 - size.Width / 2, old.Bottom - size.Height);
+        brain = CreateBrain(creature, position, greet: false);
+        brain.SetReminders(reminders, DateTime.Now);
+        if (chase) brain.SetChase(true, DateTime.Now);
+
+        settings.Creature = creature.PackId;
+        settings.Variant = creature.VariantId;
+        SaveSettings();
+        ApplyCreatureToUi();
+        PushFrame();
+    }
+
+    /// <summary>Rebuilds everything that shows the creature's name or picture.</summary>
+    private void ApplyCreatureToUi()
+    {
+        Text = brain.Creature.Name;
+
+        ContextMenuStrip? oldMenu = ContextMenuStrip;
+        ContextMenuStrip = BuildMenu();
+        oldMenu?.Dispose();
+
+        ContextMenuStrip? oldTrayMenu = tray.ContextMenuStrip;
+        tray.ContextMenuStrip = BuildTrayMenu();
+        oldTrayMenu?.Dispose();
+
+        Icon? oldIcon = trayIcon;
+        trayIcon = BuildTrayIcon(brain.Creature);
+        tray.Icon = trayIcon;
+        tray.Text = Truncate($"{brain.Creature.Name} the desktop companion", 63);
+        oldIcon?.Dispose();
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            settingsStore.Save(settings);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    // ------------------------------------------------------------------ global hotkey & startup
 
     protected override void OnHandleCreated(EventArgs e)
     {
@@ -84,12 +157,20 @@ internal sealed class CompanionForm : Form
         // If another app already owns the combination, registration fails and we simply go without it.
         Native.RegisterHotKey(Handle, QuitHotkeyId,
             Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q);
+        PushFrame();
     }
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
         Native.UnregisterHotKey(Handle, QuitHotkeyId);
         base.OnHandleDestroyed(e);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        PushFrame();
+        ReportPackErrors();
     }
 
     protected override void WndProc(ref Message m)
@@ -102,41 +183,49 @@ internal sealed class CompanionForm : Form
         base.WndProc(ref m);
     }
 
-    // ------------------------------------------------------------------ loop
+    private void ReportPackErrors()
+    {
+        if (catalog.Errors.Count == 0) return;
+        try
+        {
+            Directory.CreateDirectory(paths.DataFolder);
+            File.WriteAllLines(paths.PackErrorLog, catalog.Errors);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        string count = catalog.Errors.Count == 1 ? "1 creature pack" : $"{catalog.Errors.Count} creature packs";
+        tray.ShowBalloonTip(8000, "Desktop Companion", $"{count} couldn't be loaded. Details: {paths.PackErrorLog}", ToolTipIcon.Warning);
+    }
+
+    // ------------------------------------------------------------------ loop & drawing
 
     private void OnTick(object? sender, EventArgs e)
     {
         if (!Visible) return;
         tickCount++;
 
-        Point centre = new(Left + Width / 2, Top + Height / 2);
+        Rectangle bounds = brain.Bounds;
+        Point centre = new(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
         var world = new World(Screen.FromPoint(centre).WorkingArea, Cursor.Position, DateTime.Now);
         brain.Tick(world);
 
-        if (Location != brain.Position) Location = brain.Position;
-        Invalidate();
-        if (balloon.Visible) balloon.Follow(Bounds);
+        PushFrame();
+        if (balloon.Visible) balloon.Follow(brain.Bounds);
         if (tickCount % (CompanionBrain.TicksPerSecond * 2) == 0) Native.KeepOnTop(this);
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    /// <summary>Renders the current frame and moves the window to the brain's position in one call.</summary>
+    private void PushFrame()
     {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.None;
-        g.Clear(Color.Magenta);
-
-        var creature = brain.Creature;
-        var frame = brain.Frame;
-        int originX = (creature.Canvas.Width - frame.Width) / 2;
-        int originY = creature.Canvas.Height - frame.Height;
-        renderer.Draw(g, frame, originX, originY, brain.Scale, brain.FacingLeft);
-
-        foreach (Particle p in brain.Particles)
-        {
-            if (creature.Particles.TryGetValue(p.Kind, out var sprite))
-                renderer.Draw(g, sprite, (int)p.X, (int)p.Y, brain.Scale, flip: false);
-        }
+        if (!IsHandleCreated) return;
+        Native.UpdateLayered(this, renderer.Render(brain), brain.Position);
     }
+
+    // Layered windows are drawn by UpdateLayeredWindow, never by WM_PAINT.
+    protected override void OnPaint(PaintEventArgs e) { }
+
+    protected override void OnPaintBackground(PaintEventArgs e) { }
 
     // ------------------------------------------------------------------ mouse
 
@@ -160,7 +249,7 @@ internal sealed class CompanionForm : Form
         if (dragging)
         {
             brain.DragTo(c);
-            Location = brain.Position;
+            PushFrame();
         }
     }
 
@@ -187,7 +276,7 @@ internal sealed class CompanionForm : Form
         menu.Items.Add(napItem);
         menu.Items.Add(new ToolStripSeparator());
 
-        var chase = new ToolStripMenuItem("Follow my mouse") { CheckOnClick = true };
+        var chase = new ToolStripMenuItem("Follow my mouse") { CheckOnClick = true, Checked = brain.ChaseCursor };
         chase.CheckedChanged += (_, _) => brain.SetChase(chase.Checked, DateTime.Now);
         menu.Items.Add(chase);
 
@@ -195,6 +284,7 @@ internal sealed class CompanionForm : Form
         reminders.CheckedChanged += (_, _) => brain.SetReminders(reminders.Checked, DateTime.Now);
         menu.Items.Add(reminders);
 
+        menu.Items.Add(BuildCreatureMenu());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Hide (the tray icon brings me back)", null, (_, _) => ToggleHidden());
         menu.Items.Add(new ToolStripMenuItem($"Goodbye, {name}", null, (_, _) => Quit())
@@ -205,39 +295,76 @@ internal sealed class CompanionForm : Form
         return menu;
     }
 
-    private void BuildTray(CreatureDefinition creature)
+    /// <summary>"Creature" submenu: every pack, with a sub-submenu of coats when a pack has several.</summary>
+    private ToolStripMenuItem BuildCreatureMenu()
     {
-        var menu = new ContextMenuStrip();
-        menu.Items.Add($"Show / hide {creature.Name}", null, (_, _) => ToggleHidden());
-        menu.Items.Add("Exit", null, (_, _) => Quit());
-        tray.Text = $"{creature.Name} the desktop companion";
-        tray.Icon = trayIcon;
-        tray.ContextMenuStrip = menu;
-        tray.DoubleClick += (_, _) => ToggleHidden();
-        tray.Visible = true;
+        var root = new ToolStripMenuItem("Creature");
+        foreach (CreaturePack pack in catalog.Packs)
+        {
+            if (pack.Variants.Count == 1)
+            {
+                root.DropDownItems.Add(CreatureItem(pack.Title, pack.Variants[0]));
+                continue;
+            }
+            var packItem = new ToolStripMenuItem(pack.Title) { Checked = pack.Variants.Contains(brain.Creature) };
+            foreach (CreatureDefinition variant in pack.Variants)
+                packItem.DropDownItems.Add(CreatureItem(variant.VariantName, variant));
+            root.DropDownItems.Add(packItem);
+        }
+
+        root.DropDownItems.Add(new ToolStripSeparator());
+        root.DropDownItems.Add("Credits...", null, (_, _) => ShowCredits());
+        root.DropDownItems.Add("Open my creatures folder", null, (_, _) => OpenUserCreaturesFolder());
+        return root;
     }
 
-    private static Icon BuildTrayIcon(CreatureDefinition creature)
+    private ToolStripMenuItem CreatureItem(string text, CreatureDefinition creature) =>
+        new(text, null, (_, _) => SwitchTo(creature)) { Checked = ReferenceEquals(creature, brain.Creature) };
+
+    private void ShowCredits()
     {
-        var sit = creature.GetAnimation(AnimationNames.Sit).Frames[0];
-        using var bmp = new Bitmap(32, 32);
-        using (Graphics g = Graphics.FromImage(bmp))
-        using (var r = new SpriteRenderer(creature))
+        var c = brain.Creature;
+        string credits = string.IsNullOrWhiteSpace(c.Credits) ? "No credits listed in this pack." : c.Credits;
+        MessageBox.Show($"{c.Title}: {c.VariantName}{Environment.NewLine}{Environment.NewLine}{credits}", "Credits");
+    }
+
+    private void OpenUserCreaturesFolder()
+    {
+        try
         {
-            g.Clear(Color.Transparent);
-            int scale = Math.Max(1, 32 / Math.Max(sit.Width, sit.Height));
-            r.Draw(g, sit, 0, 0, scale, flip: false);
+            Directory.CreateDirectory(paths.UserCreatures);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(paths.UserCreatures) { UseShellExecute = true });
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            MessageBox.Show(ex.Message, "Desktop Companion");
+        }
+    }
+
+    private ContextMenuStrip BuildTrayMenu()
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add($"Show / hide {brain.Creature.Name}", null, (_, _) => ToggleHidden());
+        menu.Items.Add("Exit", null, (_, _) => Quit());
+        tray.DoubleClick -= OnTrayDoubleClick;
+        tray.DoubleClick += OnTrayDoubleClick;
+        return menu;
+    }
+
+    private void OnTrayDoubleClick(object? sender, EventArgs e) => ToggleHidden();
+
+    private Icon BuildTrayIcon(CreatureDefinition creature)
+    {
+        using Bitmap bmp = renderer.RenderIcon(creature, 32);
         IntPtr handle = bmp.GetHicon();
-        // Clone so the Icon owns its own handle; the GDI handle from GetHicon is then released.
+        // Clone so the Icon owns its own handle; the handle from GetHicon is then released.
         using Icon temp = Icon.FromHandle(handle);
         Icon owned = (Icon)temp.Clone();
-        DestroyIcon(handle);
+        Native.DestroyIcon(handle);
         return owned;
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool DestroyIcon(IntPtr handle);
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
 
     private void ToggleHidden()
     {
@@ -247,20 +374,23 @@ internal sealed class CompanionForm : Form
             Hide();
             return;
         }
-        Rectangle wa = Screen.PrimaryScreen?.WorkingArea ?? Screen.FromControl(this).WorkingArea;
+        Rectangle wa = Screen.PrimaryScreen?.WorkingArea ?? Screen.FromRectangle(brain.Bounds).WorkingArea;
         Show(); // show first so the "I'm back" balloon isn't dropped
         brain.DropIn(wa);
-        Location = brain.Position;
+        PushFrame();
         Native.KeepOnTop(this);
     }
-
-    private bool quitting;
 
     private void Quit()
     {
         if (quitting) return;
         quitting = true;
-        if (!Visible) { tray.Visible = false; Application.Exit(); return; }
+        if (!Visible)
+        {
+            tray.Visible = false;
+            Application.Exit();
+            return;
+        }
         brain.SayGoodbye();
         var t = new System.Windows.Forms.Timer { Interval = 1300 };
         t.Tick += (_, _) =>
@@ -285,7 +415,7 @@ internal sealed class CompanionForm : Form
         {
             timer.Dispose();
             tray.Dispose();
-            trayIcon.Dispose();
+            trayIcon?.Dispose();
             balloon.Dispose();
             renderer.Dispose();
         }

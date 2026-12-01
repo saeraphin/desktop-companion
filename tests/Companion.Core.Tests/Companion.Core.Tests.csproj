@@ -13,6 +13,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The built-in creature packs, so tests load the real files. -->
+    <None Include="..\..\creatures\**\*" LinkBase="creatures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Companion.Core\Companion.Core.csproj" />
   </ItemGroup>
 </Project>
