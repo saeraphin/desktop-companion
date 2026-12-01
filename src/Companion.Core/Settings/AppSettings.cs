@@ -16,6 +16,9 @@ public sealed class AppSettings
     /// <summary>Size multiplier on top of the pack's own scale and the display scaling (1 = pack default).</summary>
     public double Zoom { get; set; } = DefaultZoom;
 
+    /// <summary>Language code ("en", "de", "fr"), or null to follow the Windows display language.</summary>
+    public string? Language { get; set; }
+
     /// <summary>How lively the companion is.</summary>
     public ActivityLevel Activity { get; set; } = ActivityLevel.Normal;
 

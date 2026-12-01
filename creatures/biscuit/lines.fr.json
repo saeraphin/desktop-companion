@@ -1,0 +1,100 @@
+{
+  "greeting.night": [
+    "Il est très tard... on ne devrait pas dormir, tous les deux ?"
+  ],
+  "greeting.morning": [
+    "Bonjour ! Je suis {name}."
+  ],
+  "greeting.afternoon": [
+    "Bon après-midi ! Je suis {name}."
+  ],
+  "greeting.evening": [
+    "Bonsoir ! Je suis {name}."
+  ],
+  "help": [
+    "Clique pour me caresser, fais-moi glisser, double-clique pour une blague, clic droit pour plus."
+  ],
+  "pet": [
+    "Rrrrrrr...",
+    "Mrrp !",
+    "*donne un coup de tête à ton curseur*",
+    "Encore des grattouilles sous le menton, s'il te plaît.",
+    "Bon, ça suffit. ...Allez, encore cinq minutes.",
+    "Tu as une excellente technique de caresse."
+  ],
+  "woken": [
+    "Mrraou ? Je rêvais de souris.",
+    "Encore cinq minutes...",
+    "*bâille* On est en quelle année ? 1995 ?",
+    "Je ne dormais pas. Je reposais mes yeux."
+  ],
+  "food": [
+    "Miam miam miam !",
+    "C'est... du saumon ? Tu es mon humain préféré.",
+    "Crunch crunch. Acceptable.",
+    "Merci ! Je t'autorise à continuer d'utiliser l'ordinateur."
+  ],
+  "drag": [
+    "Youpiii !",
+    "Hé ! Pose-moi !",
+    "Mrrraou !",
+    "D'ici, je vois ma maison !"
+  ],
+  "land": [
+    "Retombé sur mes pattes. Comme toujours.",
+    "Tadaa !",
+    "Parfait."
+  ],
+  "jokes": [
+    "Pourquoi le chat s'assoit sur l'ordinateur ? Pour surveiller la souris !",
+    "Quel est le comble pour un chat ? Avoir un chat dans la gorge.",
+    "Combien de chats faut-il pour changer une ampoule ? Aucun. Les chats n'obéissent pas aux ordres.",
+    "Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ? Un chat-peint de Noël.",
+    "Pourquoi les chats sont-ils bons aux jeux vidéo ? Ils ont neuf vies.",
+    "Quel est le plat préféré du chat ? La souris d'agneau !",
+    "Que construit un chat à la plage ? Un chat-teau de sable.",
+    "Comment appelle-t-on un chat dans l'espace ? Un chat-tellite !"
+  ],
+  "chat": [
+    "On dirait que tu travailles dur. Et si on faisait plutôt une sieste de chat ?",
+    "Le savais-tu ? Les chats dorment 12 à 16 heures par jour. Je suis en retard.",
+    "Tu as enregistré ? Ctrl+S coûte moins cher que des larmes.",
+    "Astuce : Win+V ouvre l'historique du presse-papiers.",
+    "Astuce : Win+Maj+S fait une capture d'une partie de l'écran.",
+    "Astuce : Win+D affiche le bureau. Tu pourras m'admirer comme il se doit.",
+    "Astuce : Ctrl+Maj+T rouvre l'onglet que tu viens de fermer.",
+    "Astuce : Win+L verrouille ton PC quand tu t'absentes. Je monte la garde.",
+    "Tu te souviens des modems 56k ? Je les entends encore dans mes rêves.",
+    "Je ne suis pas paresseux. Je suis en mode économie d'énergie.",
+    "C'est ton curseur ? Il a l'air très... chassable.",
+    "J'ai fait tomber un pixel de ton bureau. Il me gênait.",
+    "Regarde au loin pendant 20 secondes. Tes yeux te remercieront.",
+    "Tu as essayé de l'éteindre et de le rallumer ?",
+    "Miaou. C'est tout. Tu peux continuer."
+  ],
+  "reminders": [
+    "Ça fait une heure ! Lève-toi et étire-toi, comme moi.",
+    "Pause hydratation ! Bois un verre d'eau, je garde le clavier.",
+    "Repose tes yeux : regarde par la fenêtre un petit moment.",
+    "Fais rouler tes épaules. Remue tes orteils. Les chats savent ce qui est bon."
+  ],
+  "hungry": [
+    "Ma gamelle est vide... (clic droit sur moi, puis « Donner une friandise »)"
+  ],
+  "chase": [
+    "Oh, une souris ! Je m'en occupe."
+  ],
+  "back": [
+    "Me revoilà !"
+  ],
+  "goodbye": [
+    "À plus tard ! *ronron*"
+  ],
+  "curious": [
+    "Oh, qu'est-ce que c'est ?",
+    "*bondit*",
+    "Je t'ai eu ! ...ah non.",
+    "Un insecte ? Une souris ? Ah, ton curseur.",
+    "*se tortille, puis fait comme si de rien n'était*"
+  ]
+}

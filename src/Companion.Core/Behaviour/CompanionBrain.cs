@@ -36,6 +36,7 @@ public sealed class CompanionBrain
     private bool cursorSeen;
     private int cursorNearTicks;
     private DateTime nextCuriosity;
+    private LineSet lines;
 
     private DateTime lastInteraction;
     private DateTime lastFed;
@@ -61,6 +62,8 @@ public sealed class CompanionBrain
         var (fall, flip) = creature.Resolve(AnimationNames.Fall, facingLeft: false);
         Frame = fall.FrameAt(0);
         Flip = flip;
+        lines = creature.Lines.For(null);
+        Language = creature.Lines.Resolve(null);
         lastInteraction = now;
         lastFed = now;
         nextChat = now.AddMinutes(this.random.Next(3, 7));
@@ -94,6 +97,16 @@ public sealed class CompanionBrain
     public bool Running => running;
 
     public void SetActivity(ActivityLevel level) => activity = ActivityProfile.For(level);
+
+    /// <summary>The speech language in use (best match the creature has for the requested one).</summary>
+    public string Language { get; private set; }
+
+    /// <param name="language">A culture name such as "de-CH"; null means English.</param>
+    public void SetLanguage(string? language)
+    {
+        lines = Creature.Lines.For(language);
+        Language = Creature.Lines.Resolve(language);
+    }
 
     private int WalkSpeed => Math.Max(1, (int)(Creature.WalkSpeed * Scale));
 
@@ -445,7 +458,7 @@ public sealed class CompanionBrain
     private int ParticleWidth(ParticleKind kind) =>
         Creature.Particles.TryGetValue(kind, out var a) ? a.Frames[0].FrameSize.Width : 0;
 
-    private string Line(string key) => Creature.Lines.Pick(key, random).Replace("{name}", Creature.Name, StringComparison.Ordinal);
+    private string Line(string key) => lines.Pick(key, random).Replace("{name}", Creature.Name, StringComparison.Ordinal);
 
     private string Greeting(DateTime now) => now.Hour switch
     {

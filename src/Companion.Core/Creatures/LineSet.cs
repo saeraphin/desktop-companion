@@ -1,6 +1,6 @@
 namespace Companion.Core.Creatures;
 
-/// <summary>Speech lines keyed by <see cref="LineKeys"/>; each key has one or more variants.</summary>
+/// <summary>Speech lines in one language, keyed by <see cref="LineKeys"/>; each key has one or more variants.</summary>
 public sealed class LineSet
 {
     private readonly Dictionary<string, string[]> lines;
@@ -20,4 +20,15 @@ public sealed class LineSet
     /// <summary>A random variant, or the key itself if missing (so gaps are visible, not crashes).</summary>
     public string Pick(string key, Random random) =>
         lines.TryGetValue(key, out var v) && v.Length > 0 ? v[random.Next(v.Length)] : key;
+
+    /// <summary>These lines, with any key that's missing or empty taken from <paramref name="fallback"/>.</summary>
+    public LineSet WithFallback(LineSet fallback)
+    {
+        var merged = new Dictionary<string, string[]>(fallback.lines, StringComparer.Ordinal);
+        foreach (var (key, value) in lines)
+        {
+            if (value.Length > 0) merged[key] = value;
+        }
+        return new LineSet(merged);
+    }
 }

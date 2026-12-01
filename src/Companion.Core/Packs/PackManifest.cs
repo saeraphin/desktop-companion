@@ -15,7 +15,8 @@ public sealed class PackManifest
     public string Facing { get; set; } = "right";
     public float WalkSpeed { get; set; } = 0.5f;
     public float Gravity { get; set; } = 0.5f;
-    public string Lines { get; set; } = "lines.en.json";
+    /// <summary>Speech file prefix: "lines" loads lines.en.json, lines.de.json, ... ("lines.en.json" works too).</summary>
+    public string Lines { get; set; } = "lines";
     public EffectsSection? Effects { get; set; }
 
     /// <summary>Behaviour animation name to sheet tag, optionally "tag:frameIndex" for a single frame.</summary>

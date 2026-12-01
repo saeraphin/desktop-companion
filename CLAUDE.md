@@ -55,7 +55,10 @@ The App targets `net11.0-windows`. `EnableWindowsTargeting` is on, so it *builds
   not in behaviour code. A new creature should never need changes to `CompanionBrain`.
 - New behaviour animations: add the name to `AnimationNames` with a fallback, so existing packs
   keep working, and document it in `docs/creature-packs.md`.
-- User-facing text goes through `LineSet` (creature speech) or, from roadmap step 3, resources (UI).
+- User-facing text is never hard-coded: creature speech goes in the pack's `lines.<lang>.json`
+  (read via `LocalizedLines`), interface text in `src/Companion.App/Strings/ui.<lang>.json` (read via
+  `UiText`, `T("key")` in `CompanionForm`). Add a new key to **every** language file; the tests
+  enforce matching keys and `{placeholders}`. German uses Swiss spelling (ss, no ß).
 - Win32 interop goes in `Native.cs` with a comment saying what it's for.
 - Add or update tests in `Companion.Core.Tests` for any behaviour change.
 

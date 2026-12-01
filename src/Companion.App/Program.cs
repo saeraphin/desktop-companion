@@ -8,19 +8,21 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        var paths = AppPaths.Default();
+        var store = new SettingsStore(paths.SettingsFile);
+        AppSettings settings = store.Load();
+        var text = UiStrings.Load(settings.Language);
+
         using var mutex = new Mutex(initiallyOwned: true, @"Local\DesktopCompanion", out bool firstInstance);
         if (!firstInstance)
         {
-            MessageBox.Show("Your companion is already on your desktop!", "Desktop Companion");
+            MessageBox.Show(text.Get("startup.alreadyRunning"), "Desktop Companion");
             return;
         }
 
         ApplicationConfiguration.Initialize();
 
-        var paths = AppPaths.Default();
         var catalog = PackCatalog.Scan([paths.BuiltInCreatures, paths.UserCreatures]);
-        var store = new SettingsStore(paths.SettingsFile);
-        AppSettings settings = store.Load();
 
         // The saved creature if it's still installed, otherwise the first pack found.
         var creature = catalog.Choose(settings.Creature, settings.Variant);
@@ -29,11 +31,11 @@ internal static class Program
             string nl = Environment.NewLine;
             string details = string.Join(nl, catalog.Errors);
             MessageBox.Show(
-                "No creature packs found, so there's nobody to put on your desktop." + nl + nl +
-                "Add a pack folder (with a creature.json) to one of:" + nl +
+                text.Get("startup.noPacks") + nl + nl +
+                text.Get("startup.noPacksWhere") + nl +
                 string.Join(nl, catalog.SearchedFolders) + nl + nl +
-                "See docs/creature-packs.md for the format." +
-                (details.Length > 0 ? nl + nl + "Packs that failed to load:" + nl + details : ""),
+                text.Get("startup.noPacksDocs") +
+                (details.Length > 0 ? nl + nl + text.Get("startup.noPacksFailed") + nl + details : ""),
                 "Desktop Companion", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }

@@ -52,6 +52,6 @@ public class CreatureTests
     public void Has_a_line_for_every_line_key()
     {
         var keys = typeof(LineKeys).GetFields().Select(f => (string)f.GetValue(null)!);
-        foreach (string key in keys) Assert.True(Creature.Lines.Has(key), $"missing line '{key}'");
+        foreach (string key in keys) Assert.True(Creature.Lines.For("en").Has(key), $"missing line '{key}'");
     }
 }

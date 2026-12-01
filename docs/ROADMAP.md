@@ -27,10 +27,14 @@ Each step is meant to land as one (or a few) commits, with the app working after
   companion run over, then lose interest. Head turns towards a nearby cursor while sitting.
 - Occasional runs (optional `run` animation, else a faster `walk`) and turning around mid-walk.
 
-## 3. Languages
-- `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; UI text in app resources.
-- Follow the Windows display language, fall back to English. Start with en, de, fr (it later).
-- A test that every language has every key that English has.
+## 3. Languages  ✅
+- Speech: `creatures/<id>/lines.<lang>.json` keyed by `LineKeys`; missing keys borrow from English.
+- Interface: `src/Companion.App/Strings/ui.<lang>.json`, embedded in the exe, read through `UiText`.
+- Follows the Windows display language (`de-CH` uses `de`), falls back to English; Language menu
+  (Automatic / English / Deutsch / Français) saved in settings.
+- English, German (Swiss spelling: "ss", no "ß") and French, with localised jokes and keyboard names.
+- Tests check every shipped translation has every English key and the same `{placeholders}`.
+- Later: Italian; per-language font if a script needs it.
 
 ## 4. Physics
 - Fixed-timestep velocity, gravity, friction, a little bounce.

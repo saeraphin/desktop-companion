@@ -34,7 +34,7 @@ public static class CreaturePackLoader
             throw new PackLoadException($"{manifestPath}: 'variants' must list at least one variant with a sheet.");
         if (manifest.Scale < 1) throw new PackLoadException($"{manifestPath}: 'scale' must be 1 or more.");
 
-        LineSet lines = LoadLines(Path.Combine(dir, manifest.Lines));
+        LocalizedLines lines = LoadLines(dir, manifest.Lines, manifestPath);
         var (particles, effects) = LoadEffects(dir, manifest, manifestPath);
 
         var variants = new List<CreatureDefinition>();
@@ -112,19 +112,42 @@ public static class CreaturePackLoader
         return animations;
     }
 
-    private static LineSet LoadLines(string path)
+    /// <summary>
+    /// Loads every "&lt;prefix&gt;.&lt;lang&gt;.json" in the pack. The manifest's "lines" value gives the prefix,
+    /// either as "lines" or as one of the files, e.g. "lines.en.json".
+    /// </summary>
+    private static LocalizedLines LoadLines(string dir, string? spec, string manifestPath)
     {
-        if (!File.Exists(path)) throw new PackLoadException($"Lines file not found: {path}");
-        try
+        string prefix = LinesPrefix(spec);
+        var byLanguage = new Dictionary<string, LineSet>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in Directory.EnumerateFiles(dir, prefix + ".*.json"))
         {
-            var lines = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(path), PackManifest.JsonOptions)
-                ?? throw new PackLoadException($"{path} is empty.");
-            return new LineSet(lines);
+            string name = Path.GetFileNameWithoutExtension(path); // e.g. "lines.de"
+            string language = name[(prefix.Length + 1)..];
+            if (language.Length == 0 || language.Contains('.')) continue;
+            try
+            {
+                var lines = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(path), PackManifest.JsonOptions)
+                    ?? throw new PackLoadException($"{path} is empty.");
+                byLanguage[language] = new LineSet(lines);
+            }
+            catch (JsonException e)
+            {
+                throw new PackLoadException($"{path}: invalid JSON ({e.Message})", e);
+            }
         }
-        catch (JsonException e)
-        {
-            throw new PackLoadException($"{path}: invalid JSON ({e.Message})", e);
-        }
+        if (byLanguage.Count == 0)
+            throw new PackLoadException($"{manifestPath}: no speech files found (expected {prefix}.en.json and optionally {prefix}.de.json, ...).");
+        return new LocalizedLines(byLanguage);
+    }
+
+    internal static string LinesPrefix(string? spec)
+    {
+        string s = string.IsNullOrWhiteSpace(spec) ? "lines" : spec.Trim();
+        if (s.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) s = s[..^5];
+        int dot = s.LastIndexOf('.');
+        if (dot > 0) s = s[..dot]; // "lines.en" -> "lines"
+        return s;
     }
 
     private static (Dictionary<ParticleKind, Animation>, EffectsLayout) LoadEffects(string dir, PackManifest manifest, string manifestPath)

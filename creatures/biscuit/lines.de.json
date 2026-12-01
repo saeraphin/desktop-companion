@@ -1,0 +1,100 @@
+{
+  "greeting.night": [
+    "Es ist schon sehr spät... sollten wir nicht beide schlafen?"
+  ],
+  "greeting.morning": [
+    "Guten Morgen! Ich bin {name}."
+  ],
+  "greeting.afternoon": [
+    "Guten Tag! Ich bin {name}."
+  ],
+  "greeting.evening": [
+    "Guten Abend! Ich bin {name}."
+  ],
+  "help": [
+    "Klick mich zum Streicheln, zieh mich herum, Doppelklick für einen Witz, Rechtsklick für mehr."
+  ],
+  "pet": [
+    "Schnurrrrr...",
+    "Mrrp!",
+    "*stupst deinen Mauszeiger an*",
+    "Mehr Kinnkraulen, bitte.",
+    "Okay, das reicht. ...Na gut, noch fünf Minuten.",
+    "Du hast eine ausgezeichnete Streicheltechnik."
+  ],
+  "woken": [
+    "Mrrau? Ich habe gerade von Mäusen geträumt.",
+    "Noch fünf Minuten...",
+    "*gähnt* Welches Jahr haben wir? 1995?",
+    "Ich habe nicht geschlafen. Ich habe nur meine Augen ausgeruht."
+  ],
+  "food": [
+    "Mampf mampf mampf!",
+    "Ist das... Lachs? Du bist mein Lieblingsmensch.",
+    "Knusper knusper. Annehmbar.",
+    "Danke! Du darfst den Computer weiter benutzen."
+  ],
+  "drag": [
+    "Huiii!",
+    "Hey! Lass mich runter!",
+    "Mrrrau!",
+    "Von hier oben sehe ich mein Haus!"
+  ],
+  "land": [
+    "Auf allen vieren gelandet. Wie immer.",
+    "Tadaa!",
+    "Perfekt."
+  ],
+  "jokes": [
+    "Warum sitzt die Katze auf dem Computer? Um die Maus im Auge zu behalten!",
+    "Was hat eine Katze nach einer langen Party? Einen Kater!",
+    "Wie viele Katzen braucht man, um eine Glühbirne zu wechseln? Keine. Katzen machen nichts auf Befehl.",
+    "Was ist das Lieblingsfach einer Katze? Mathe, wegen der Miau-ltiplikation.",
+    "Warum sind Katzen gut in Videospielen? Sie haben sieben Leben.",
+    "Was sagt die Katze zum Staubsauger? Nichts. Sie ist längst unter dem Sofa.",
+    "Was frühstücken Katzen in der Schweiz? Mäusli!",
+    "Warum lieben Katzen Computer? So viele Mausklicks!"
+  ],
+  "chat": [
+    "Du arbeitest ja fleissig. Wie wäre es stattdessen mit einem Katzenschläfchen?",
+    "Wusstest du? Katzen schlafen 12 bis 16 Stunden am Tag. Ich hänge hinterher.",
+    "Hast du gespeichert? Strg+S ist billiger als Tränen.",
+    "Tipp: Win+V öffnet den Verlauf der Zwischenablage.",
+    "Tipp: Win+Umschalt+S macht einen Screenshot von einem Bildschirmausschnitt.",
+    "Tipp: Win+D zeigt den Desktop. Dann kannst du mich richtig bewundern.",
+    "Tipp: Strg+Umschalt+T holt den gerade geschlossenen Browser-Tab zurück.",
+    "Tipp: Win+L sperrt den PC, wenn du weggehst. Ich passe auf.",
+    "Erinnerst du dich an 56k-Modems? Ich höre sie noch in meinen Träumen.",
+    "Ich bin nicht faul. Ich bin im Energiesparmodus.",
+    "Ist das dein Mauszeiger? Der sieht sehr... jagbar aus.",
+    "Ich habe ein Pixel von deinem Desktop geschubst. Es war im Weg.",
+    "Schau 20 Sekunden lang in die Ferne. Deine Augen werden es dir danken.",
+    "Hast du schon versucht, es aus- und wieder einzuschalten?",
+    "Miau. Das war's. Mach weiter."
+  ],
+  "reminders": [
+    "Eine Stunde ist um! Steh auf und streck dich, so wie ich.",
+    "Trinkpause! Hol dir ein Glas Wasser, ich bewache die Tastatur.",
+    "Gönn deinen Augen eine Pause: Schau eine Weile aus dem Fenster.",
+    "Schultern kreisen. Zehen wackeln. Katzen wissen, was gut ist."
+  ],
+  "hungry": [
+    "Mein Napf ist leer... (Rechtsklick auf mich und 'Leckerli geben' wählen)"
+  ],
+  "chase": [
+    "Oh, eine Maus! Ich bin dran."
+  ],
+  "back": [
+    "Ich bin wieder da!"
+  ],
+  "goodbye": [
+    "Bis später! *schnurr*"
+  ],
+  "curious": [
+    "Oh, was ist das?",
+    "*springt*",
+    "Hab dich! ...nein, doch nicht.",
+    "Ein Käfer? Eine Maus? Ach, dein Mauszeiger.",
+    "*wackelt mit dem Po, tut dann so, als wäre nichts gewesen*"
+  ]
+}

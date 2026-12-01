@@ -45,7 +45,8 @@ public sealed class CreatureDefinition
     public required IReadOnlyDictionary<string, Animation> Animations { get; init; }
     public required IReadOnlyDictionary<ParticleKind, Animation> Particles { get; init; }
     public required EffectsLayout Effects { get; init; }
-    public required LineSet Lines { get; init; }
+    /// <summary>Speech in every language the pack provides.</summary>
+    public required LocalizedLines Lines { get; init; }
     public string? Credits { get; init; }
 
     public bool HasAnimation(string name) =>

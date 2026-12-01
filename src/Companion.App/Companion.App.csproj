@@ -15,6 +15,12 @@
     <None Include="..\..\local-creatures\**\*" LinkBase="creatures" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Interface text, one file per language; read by UiStrings. -->
+    <!-- WithCulture="false": otherwise MSBuild reads ".de"/".fr" in the file names as cultures and
+         moves the files into satellite assemblies, where UiStrings can't find them. -->
+    <EmbeddedResource Include="Strings\ui.*.json" LogicalName="%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Companion.Core\Companion.Core.csproj" />
   </ItemGroup>
 </Project>

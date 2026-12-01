@@ -1,5 +1,6 @@
 using Companion.Core.Behaviour;
 using Companion.Core.Creatures;
+using Companion.Core.Localization;
 using Companion.Core.Packs;
 using Companion.Core.Settings;
 
@@ -27,6 +28,7 @@ internal sealed class CompanionForm : Form
     private readonly NotifyIcon tray = new();
 
     private CompanionBrain brain;
+    private UiText text;
     private Icon? trayIcon;
     private ToolStripMenuItem napItem = null!;
     private bool mouseDown;
@@ -41,6 +43,7 @@ internal sealed class CompanionForm : Form
         this.settingsStore = settingsStore;
         this.settings = settings;
         this.paths = paths;
+        text = UiStrings.Load(settings.Language);
 
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -81,13 +84,13 @@ internal sealed class CompanionForm : Form
 
     // ------------------------------------------------------------------ creature
 
-    /// <summary>Size menu choices: label and zoom factor.</summary>
-    private static readonly (string Label, double Zoom)[] SizeChoices =
+    /// <summary>Size menu choices: text key and zoom factor.</summary>
+    private static readonly (string Key, double Zoom)[] SizeChoices =
     [
-        ("Small", 1.0),
-        ("Medium", 1.5),
-        ("Large", 2.0),
-        ("Extra large", 3.0),
+        ("size.small", 1.0),
+        ("size.medium", 1.5),
+        ("size.large", 2.0),
+        ("size.xlarge", 3.0),
     ];
 
     private int ScaleFor(CreatureDefinition creature) => settings.ScaleFor(creature.BaseScale, DeviceDpi / 96.0);
@@ -96,6 +99,7 @@ internal sealed class CompanionForm : Form
     {
         var b = new CompanionBrain(creature, ScaleFor(creature), position, DateTime.Now, greet: greet);
         b.SetActivity(settings.Activity);
+        b.SetLanguage(UiStrings.Effective(settings.Language));
         b.Spoke += OnSpoke;
         return b;
     }
@@ -159,7 +163,7 @@ internal sealed class CompanionForm : Form
         Icon? oldIcon = trayIcon;
         trayIcon = BuildTrayIcon(brain.Creature);
         tray.Icon = trayIcon;
-        tray.Text = Truncate($"{brain.Creature.Name} the desktop companion", 63);
+        tray.Text = Truncate(T("tray.tooltip"), 63);
         oldIcon?.Dispose();
     }
 
@@ -218,8 +222,10 @@ internal sealed class CompanionForm : Form
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
 
-        string count = catalog.Errors.Count == 1 ? "1 creature pack" : $"{catalog.Errors.Count} creature packs";
-        tray.ShowBalloonTip(8000, "Desktop Companion", $"{count} couldn't be loaded. Details: {paths.PackErrorLog}", ToolTipIcon.Warning);
+        string message = catalog.Errors.Count == 1
+            ? text.Get("errors.packsOne", ("path", paths.PackErrorLog))
+            : text.Get("errors.packsMany", ("count", catalog.Errors.Count), ("path", paths.PackErrorLog));
+        tray.ShowBalloonTip(8000, "Desktop Companion", message, ToolTipIcon.Warning);
     }
 
     // ------------------------------------------------------------------ loop & drawing
@@ -290,41 +296,41 @@ internal sealed class CompanionForm : Form
 
     private ContextMenuStrip BuildMenu()
     {
-        string name = brain.Creature.Name;
         var menu = new ContextMenuStrip { Renderer = new ToolStripSystemRenderer() };
-        menu.Items.Add($"Pet {name}", null, (_, _) => brain.Pet(DateTime.Now));
-        menu.Items.Add("Give a treat", null, (_, _) => brain.Feed(DateTime.Now));
-        menu.Items.Add("Tell me a joke", null, (_, _) => brain.TellJoke());
-        menu.Items.Add("Say something", null, (_, _) => brain.SaySomething());
-        napItem = new ToolStripMenuItem("Nap time", null, (_, _) => brain.ToggleNap(DateTime.Now));
+        menu.Items.Add(T("menu.pet"), null, (_, _) => brain.Pet(DateTime.Now));
+        menu.Items.Add(T("menu.treat"), null, (_, _) => brain.Feed(DateTime.Now));
+        menu.Items.Add(T("menu.joke"), null, (_, _) => brain.TellJoke());
+        menu.Items.Add(T("menu.say"), null, (_, _) => brain.SaySomething());
+        napItem = new ToolStripMenuItem(T("menu.nap"), null, (_, _) => brain.ToggleNap(DateTime.Now));
         menu.Items.Add(napItem);
         menu.Items.Add(new ToolStripSeparator());
 
-        var chase = new ToolStripMenuItem("Follow my mouse") { CheckOnClick = true, Checked = brain.ChaseCursor };
+        var chase = new ToolStripMenuItem(T("menu.follow")) { CheckOnClick = true, Checked = brain.ChaseCursor };
         chase.CheckedChanged += (_, _) => brain.SetChase(chase.Checked, DateTime.Now);
         menu.Items.Add(chase);
 
-        var reminders = new ToolStripMenuItem("Hourly stretch reminders") { CheckOnClick = true, Checked = brain.RemindersEnabled };
+        var reminders = new ToolStripMenuItem(T("menu.reminders")) { CheckOnClick = true, Checked = brain.RemindersEnabled };
         reminders.CheckedChanged += (_, _) => brain.SetReminders(reminders.Checked, DateTime.Now);
         menu.Items.Add(reminders);
 
         menu.Items.Add(BuildCreatureMenu());
         menu.Items.Add(BuildSizeMenu());
         menu.Items.Add(BuildActivityMenu());
+        menu.Items.Add(BuildLanguageMenu());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Hide (the tray icon brings me back)", null, (_, _) => ToggleHidden());
-        menu.Items.Add(new ToolStripMenuItem($"Goodbye, {name}", null, (_, _) => Quit())
+        menu.Items.Add(T("menu.hide"), null, (_, _) => ToggleHidden());
+        menu.Items.Add(new ToolStripMenuItem(T("menu.goodbye"), null, (_, _) => Quit())
         {
             ShortcutKeyDisplayString = QuitHotkeyText,
         });
-        menu.Opening += (_, _) => napItem.Text = brain.State == CompanionState.Sleep ? "Wake up" : "Nap time";
+        menu.Opening += (_, _) => napItem.Text = T(brain.State == CompanionState.Sleep ? "menu.wake" : "menu.nap");
         return menu;
     }
 
     /// <summary>"Creature" submenu: every pack, with a sub-submenu of coats when a pack has several.</summary>
     private ToolStripMenuItem BuildCreatureMenu()
     {
-        var root = new ToolStripMenuItem("Creature");
+        var root = new ToolStripMenuItem(T("menu.creature"));
         foreach (CreaturePack pack in catalog.Packs)
         {
             if (pack.Variants.Count == 1)
@@ -339,17 +345,18 @@ internal sealed class CompanionForm : Form
         }
 
         root.DropDownItems.Add(new ToolStripSeparator());
-        root.DropDownItems.Add("Credits...", null, (_, _) => ShowCredits());
-        root.DropDownItems.Add("Open my creatures folder", null, (_, _) => OpenUserCreaturesFolder());
+        root.DropDownItems.Add(T("menu.credits"), null, (_, _) => ShowCredits());
+        root.DropDownItems.Add(T("menu.openFolder"), null, (_, _) => OpenUserCreaturesFolder());
         return root;
     }
 
     private ToolStripMenuItem BuildSizeMenu()
     {
-        var root = new ToolStripMenuItem("Size");
-        foreach (var (label, zoom) in SizeChoices)
+        var root = new ToolStripMenuItem(T("menu.size"));
+        foreach (var (key, zoom) in SizeChoices)
         {
-            root.DropDownItems.Add(new ToolStripMenuItem($"{label} ({zoom:0.#}x)", null, (_, _) => SetZoom(zoom))
+            string factor = zoom.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+            root.DropDownItems.Add(new ToolStripMenuItem($"{T(key)} ({factor}x)", null, (_, _) => SetZoom(zoom))
             {
                 Checked = Math.Abs(settings.EffectiveZoom - zoom) < 0.01,
             });
@@ -359,10 +366,10 @@ internal sealed class CompanionForm : Form
 
     private ToolStripMenuItem BuildActivityMenu()
     {
-        var root = new ToolStripMenuItem("Activity");
+        var root = new ToolStripMenuItem(T("menu.activity"));
         foreach (ActivityLevel level in Enum.GetValues<ActivityLevel>())
         {
-            var item = new ToolStripMenuItem(level.ToString()) { Checked = settings.Activity == level, Tag = level };
+            var item = new ToolStripMenuItem(T("activity." + level.ToString().ToLowerInvariant())) { Checked = settings.Activity == level, Tag = level };
             item.Click += (_, _) =>
             {
                 SetActivity(level);
@@ -372,6 +379,35 @@ internal sealed class CompanionForm : Form
             root.DropDownItems.Add(item);
         }
         return root;
+    }
+
+    /// <summary>"Language": Automatic (follow Windows), then each available language in its own name.</summary>
+    private ToolStripMenuItem BuildLanguageMenu()
+    {
+        var root = new ToolStripMenuItem(T("menu.language"));
+        root.DropDownItems.Add(new ToolStripMenuItem(T("language.auto"), null, (_, _) => SetLanguage(null))
+        {
+            Checked = settings.Language is null,
+        });
+        root.DropDownItems.Add(new ToolStripSeparator());
+        foreach (string code in text.AvailableLanguages.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            root.DropDownItems.Add(new ToolStripMenuItem(UiStrings.NativeName(code), null, (_, _) => SetLanguage(code))
+            {
+                Checked = string.Equals(settings.Language, code, StringComparison.OrdinalIgnoreCase),
+            });
+        }
+        return root;
+    }
+
+    /// <param name="code">A language code, or null to follow Windows.</param>
+    private void SetLanguage(string? code)
+    {
+        settings.Language = code;
+        SaveSettings();
+        text = UiStrings.Load(code);
+        brain.SetLanguage(UiStrings.Effective(code));
+        ApplyCreatureToUi(); // menus and tray in the new language
     }
 
     private void SetActivity(ActivityLevel level)
@@ -387,8 +423,8 @@ internal sealed class CompanionForm : Form
     private void ShowCredits()
     {
         var c = brain.Creature;
-        string credits = string.IsNullOrWhiteSpace(c.Credits) ? "No credits listed in this pack." : c.Credits;
-        MessageBox.Show($"{c.Title}: {c.VariantName}{Environment.NewLine}{Environment.NewLine}{credits}", "Credits");
+        string credits = string.IsNullOrWhiteSpace(c.Credits) ? T("credits.none") : c.Credits;
+        MessageBox.Show($"{c.Title}: {c.VariantName}{Environment.NewLine}{Environment.NewLine}{credits}", T("credits.title"));
     }
 
     private void OpenUserCreaturesFolder()
@@ -407,8 +443,8 @@ internal sealed class CompanionForm : Form
     private ContextMenuStrip BuildTrayMenu()
     {
         var menu = new ContextMenuStrip();
-        menu.Items.Add($"Show / hide {brain.Creature.Name}", null, (_, _) => ToggleHidden());
-        menu.Items.Add("Exit", null, (_, _) => Quit());
+        menu.Items.Add(T("tray.showHide"), null, (_, _) => ToggleHidden());
+        menu.Items.Add(T("tray.exit"), null, (_, _) => Quit());
         tray.DoubleClick -= OnTrayDoubleClick;
         tray.DoubleClick += OnTrayDoubleClick;
         return menu;
@@ -428,6 +464,9 @@ internal sealed class CompanionForm : Form
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
+
+    /// <summary>Interface text in the current language; {name} is the creature's name.</summary>
+    private string T(string key) => text.Get(key, ("name", brain.Creature.Name));
 
     private void ToggleHidden()
     {

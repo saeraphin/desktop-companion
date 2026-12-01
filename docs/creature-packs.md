@@ -94,4 +94,9 @@ present. Otherwise the plain animation is mirrored according to `"facing"`, and 
 `lines.en.json` maps line keys to one or more variants; one is picked at random.
 `{name}` is replaced by the creature's name. Keys are listed in
 `src/Companion.Core/Creatures/LineKeys.cs`. Missing keys show the key itself, so gaps are visible.
-(Other languages arrive in roadmap step 3 as `lines.<lang>.json`.)
+
+Translations sit next to it as `lines.<lang>.json` (`lines.de.json`, `lines.fr.json`, `lines.de-CH.json`...).
+The companion uses the language chosen in the Language menu (or the Windows display language), the
+closest match available (`de-CH` falls back to `de`), and borrows any key a translation lacks from
+English. The manifest's `"lines"` value is the file prefix (`"lines"`, or one of the files such as
+`"lines.en.json"`).

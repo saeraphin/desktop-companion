@@ -29,7 +29,7 @@ The result is in `src/Companion.App/bin/Release/net11.0-windows/win-x64/publish/
 | Click         | Pet her (purrs, hearts)                             |
 | Drag          | Pick her up; let go and she lands on her feet       |
 | Double-click  | A cat joke                                          |
-| Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, size, activity, hide, exit |
+| Right-click   | Treat, nap, follow my mouse, reminders, creature/coat, size, activity, language, hide, exit |
 | Tray icon     | Show/hide or exit                                   |
 | Ctrl+Alt+Shift+Q | Quit from anywhere (handy while developing)      |
 
